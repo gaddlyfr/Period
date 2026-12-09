@@ -131,13 +131,14 @@ actor LibrusClient: TimetableProviding {
         }
         guard let url = components?.url else { throw LibrusError.unexpectedStatus(0) }
 
-        if !hasSessionCookie {
+        if !sessionActive && !hasSessionCookie {
             try await login()
         }
         for attempt in 0..<2 {
             let (data, response) = try await send(request(url))
             switch response.statusCode {
             case 200:
+                sessionActive = true
                 return data
             case 401 where String(decoding: data, as: UTF8.self).localizedCaseInsensitiveContains("Insufficient"):
                 throw LibrusError.moduleNotAvailable
@@ -162,44 +163,66 @@ actor LibrusClient: TimetableProviding {
         }
     }
 
+    /// Sesja potwierdzona przez bramkę (także gdy Librus nie ustawił ciasteczka oauth_token).
+    private var sessionActive = false
+
+    /// Ślad ostatniego logowania (kody HTTP, hosty, ścieżki, nazwy ciasteczek — bez wartości i bez parametrów).
+    private(set) var lastLoginTrace: [String] = []
+
     /// Sesja wygasa po ~10 min bezczynności. Najpierw `/refreshToken` (bez hasła), potem pełne logowanie.
     private func renewSession() async throws {
-        if let (_, response) = try? await send(request(Self.synergia.appending(path: "refreshToken"))),
-           response.statusCode == 200, hasSessionCookie {
+        sessionActive = false
+        if (try? await refreshToken()) == true, await verifySession() {
+            sessionActive = true
             return
         }
         try await login()
     }
 
-    /// Przepływ logowania (stan na 2026): portalRodzina → strona autoryzacji → formularz → przekierowania → ciasteczko oauth_token.
+    private func refreshToken() async throws -> Bool {
+        let (_, response, _) = try await followRedirects(request(Self.synergia.appending(path: "refreshToken")))
+        return response.statusCode == 200
+    }
+
+    /// Czy bramka uznaje nas za zalogowanych (`Auth/TokenInfo` → 200 z `UserIdentifier`).
+    private func verifySession() async -> Bool {
+        guard let (data, response) = try? await send(request(Self.gateway.appending(path: "Auth/TokenInfo"))) else { return false }
+        trace(response, note: "TokenInfo")
+        guard response.statusCode == 200,
+              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return false }
+        return json["UserIdentifier"] != nil
+    }
+
+    /// Przepływ logowania (stan na 2026): portalRodzina → strona autoryzacji → formularz → przekierowania → sesja.
     func login() async throws {
         guard let credentials = credentials() else { throw LibrusError.missingCredentials }
+        lastLoginTrace = []
+        sessionActive = false
 
-        // 1–2. Start z Synergii: przekierowanie na api.librus.pl/OAuth/Authorization z parametrem state.
+        // 1–2. Start z Synergii: przekierowania na api.librus.pl/OAuth/Authorization (z parametrem state).
         var portal = URLComponents(url: Self.synergia.appending(path: "loguj/portalRodzina"), resolvingAgainstBaseURL: false)
         portal?.queryItems = [URLQueryItem(name: "v", value: String(Int(Date().timeIntervalSince1970)))]
         guard let portalURL = portal?.url else { throw LibrusError.loginFailed("URL") }
-        let (portalBody, portalResponse) = try await send(request(portalURL))
+        let (portalBody, _, authorizationPage) = try await followRedirects(request(portalURL))
         if Self.containsCaptcha(portalBody) { throw LibrusError.captchaRequired }
-        let referer = portalResponse.url ?? Self.authorizationURL
 
         // 3. Formularz logowania.
-        var post = request(Self.authorizationURL)
+        var post = request(Self.authorizationURL, referer: authorizationPage)
         post.httpMethod = "POST"
         post.setValue("application/x-www-form-urlencoded; charset=UTF-8", forHTTPHeaderField: "Content-Type")
         post.setValue("application/json, text/javascript, */*; q=0.01", forHTTPHeaderField: "Accept")
         post.setValue("XMLHttpRequest", forHTTPHeaderField: "X-Requested-With")
         post.setValue("https://api.librus.pl", forHTTPHeaderField: "Origin")
-        post.setValue(referer.absoluteString, forHTTPHeaderField: "Referer")
         post.httpBody = Self.formEncode(["action": "login", "login": credentials.login, "pass": credentials.password])
-        let (loginBody, loginResponse) = try await send(post)
+        let (loginBody, loginResponse) = try await sendStoringCookies(post)
+        trace(loginResponse, note: "formularz")
         if Self.containsCaptcha(loginBody) { throw LibrusError.captchaRequired }
 
         let goTo: String
         switch LoginResponse.parse(loginBody) {
         case let .accepted(path):
             goTo = path
-        case .rejected where loginResponse.statusCode == 200 || loginResponse.statusCode == 401 || loginResponse.statusCode == 403:
+        case .rejected where [200, 401, 403].contains(loginResponse.statusCode):
             throw LibrusError.invalidCredentials
         case .rejected:
             throw LibrusError.loginFailed("HTTP \(loginResponse.statusCode)")
@@ -209,16 +232,85 @@ actor LibrusClient: TimetableProviding {
         guard let next = URL(string: goTo, relativeTo: Self.authorizationURL)?.absoluteURL else {
             throw LibrusError.loginFailed("goTo")
         }
-        let (finalBody, _) = try await send(request(next, referer: referer))
+        let (finalBody, _, _) = try await followRedirects(request(next, referer: authorizationPage))
         if Self.containsCaptcha(finalBody) { throw LibrusError.captchaRequired }
 
-        guard hasSessionCookie else {
-            throw LibrusError.loginFailed(String(localized: "brak ciasteczka sesji"))
+        // 5. Sukces = ciasteczko oauth_token albo sesja potwierdzona przez bramkę.
+        if await isLoggedIn() {
+            sessionActive = true
+            return
         }
+        // Niektóre konta dostają oauth_token dopiero z /refreshToken.
+        if (try? await refreshToken()) == true, await isLoggedIn() {
+            sessionActive = true
+            return
+        }
+        throw LibrusError.loginFailed(String(localized: "brak ciasteczka sesji"))
+    }
+
+    private func isLoggedIn() async -> Bool {
+        if hasSessionCookie { return true }
+        return await verifySession()
+    }
+
+    /// Diagnostyka do zgłoszenia problemu — bez haseł, wartości ciasteczek i parametrów URL.
+    func diagnostics() -> String {
+        let cookies = (cookieStorage.cookies ?? [])
+            .filter { $0.domain.contains("librus.pl") }
+            .map { "\($0.name)@\($0.domain)\($0.path)" }
+            .sorted()
+        return (["Trasa logowania:"] + lastLoginTrace + ["Ciasteczka po logowaniu: " + (cookies.isEmpty ? "brak" : cookies.joined(separator: ", "))])
+            .joined(separator: "\n")
+    }
+
+    private func trace(_ response: HTTPURLResponse, note: String? = nil) {
+        let url = response.url
+        let cookieNames = HTTPCookie.cookies(
+            withResponseHeaderFields: response.allHeaderFields as? [String: String] ?? [:],
+            for: url ?? Self.synergia
+        ).map(\.name)
+        var line = "\(response.statusCode) \(url?.host ?? "?")\(url?.path ?? "")"
+        if let note { line += " (\(note))" }
+        if !cookieNames.isEmpty { line += " [ustawia: \(cookieNames.joined(separator: ", "))]" }
+        lastLoginTrace.append(line)
+    }
+
+    // MARK: Przekierowania
+
+    /// Idzie za przekierowaniami ręcznie (maks. 15), zapisując ciasteczka z każdej odpowiedzi — także z 302 między domenami.
+    /// Zwraca treść i odpowiedź ostatniego kroku oraz jego URL.
+    private func followRedirects(_ first: URLRequest) async throws -> (Data, HTTPURLResponse, URL) {
+        var current = first
+        for _ in 0..<15 {
+            let (data, response) = try await sendStoringCookies(current)
+            trace(response)
+            guard (300..<400).contains(response.statusCode),
+                  let location = response.value(forHTTPHeaderField: "Location"),
+                  let base = current.url,
+                  let next = URL(string: location, relativeTo: base)?.absoluteURL else {
+                return (data, response, current.url ?? Self.synergia)
+            }
+            current = request(next, referer: base)
+        }
+        throw LibrusError.loginFailed(String(localized: "za dużo przekierowań"))
+    }
+
+    /// Wysyła żądanie bez automatycznych przekierowań i jawnie zapisuje ciasteczka z odpowiedzi.
+    private func sendStoringCookies(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+        let (data, response) = try await send(request, followRedirects: false)
+        if let url = response.url ?? request.url,
+           let headers = response.allHeaderFields as? [String: String] {
+            let cookies = HTTPCookie.cookies(withResponseHeaderFields: headers, for: url)
+            if !cookies.isEmpty {
+                cookieStorage.setCookies(cookies, for: url, mainDocumentURL: nil)
+            }
+        }
+        return (data, response)
     }
 
     /// Usuwa ciasteczka sesji Librusa (wylogowanie). `DeviceCookie` zostaje — pomaga uniknąć captchy.
     func logout() {
+        sessionActive = false
         for cookie in cookieStorage.cookies ?? [] where cookie.domain.contains("librus.pl") && cookie.name != "DeviceCookie" {
             cookieStorage.deleteCookie(cookie)
         }
@@ -236,9 +328,11 @@ actor LibrusClient: TimetableProviding {
         return request
     }
 
-    private func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+    private func send(_ request: URLRequest, followRedirects: Bool = true) async throws -> (Data, HTTPURLResponse) {
         do {
-            let (data, response) = try await session.data(for: request)
+            let (data, response) = followRedirects
+                ? try await session.data(for: request)
+                : try await session.data(for: request, delegate: RedirectBlocker.shared)
             guard let http = response as? HTTPURLResponse else { throw LibrusError.unexpectedStatus(0) }
             return (data, http)
         } catch let error as LibrusError {
@@ -262,5 +356,20 @@ actor LibrusClient: TimetableProviding {
             return "\(encodedKey)=\(encodedValue)"
         }.joined(separator: "&")
         return Data(body.utf8)
+    }
+}
+
+/// Blokuje automatyczne przekierowania — przy logowaniu idziemy za nimi ręcznie.
+final class RedirectBlocker: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
+    static let shared = RedirectBlocker()
+
+    func urlSession(
+        _ session: URLSession,
+        task: URLSessionTask,
+        willPerformHTTPRedirection response: HTTPURLResponse,
+        newRequest request: URLRequest,
+        completionHandler: @escaping (URLRequest?) -> Void
+    ) {
+        completionHandler(nil)
     }
 }

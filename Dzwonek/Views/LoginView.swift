@@ -29,6 +29,16 @@ struct LoginView: View {
                     .foregroundStyle(Theme.Colors.warning)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            if model.lastDiagnostics != nil {
+                Button {
+                    model.copyDiagnostics()
+                } label: {
+                    Label("Kopiuj szczegóły (bez hasła)", systemImage: "doc.on.clipboard")
+                }
+                .buttonStyle(.borderless)
+                .font(.caption)
+                .help(Text("Kopiuje trasę logowania: kody HTTP, adresy bez parametrów i nazwy ciasteczek. Bez hasła i bez wartości ciasteczek."))
+            }
 
             HStack {
                 Button(action: submit) {

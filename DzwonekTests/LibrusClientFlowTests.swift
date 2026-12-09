@@ -12,6 +12,22 @@ final class FakeLibrus: URLProtocol {
     static var refreshWorks = true
     static var timetableData = Data()
 
+    /// Jak kończy się logowanie po formularzu.
+    enum ChainMode {
+        /// 2FA od razu daje sesję (najprostszy wariant).
+        case direct
+        /// 302 → PerformLogin → 302 → Synergia z code/state → 200 z Set-Cookie oauth_token (jak w prawdziwym Librusie).
+        case redirectsWithSetCookie
+        /// Łańcuch daje tylko DZIENNIKSID; oauth_token nie przychodzi, ale bramka uznaje sesję (TokenInfo 200).
+        case noOauthTokenButGatewayAccepts
+        /// Łańcuch daje tylko DZIENNIKSID, a oauth_token przychodzi dopiero z /refreshToken.
+        case oauthTokenOnlyFromRefresh
+        /// Nic nie działa.
+        case broken
+    }
+    static var chainMode = ChainMode.direct
+    static var gatewaySessionValid = false
+
     override class func canInit(with request: URLRequest) -> Bool { true }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
 
@@ -60,9 +76,14 @@ final class FakeLibrus: URLProtocol {
 
         var status = 200
         var data = Data()
+        var headers = ["Content-Type": "application/json"]
+        func redirect(_ location: String, cookie: String? = nil) {
+            status = 302
+            headers["Location"] = location
+            if let cookie { headers["Set-Cookie"] = cookie }
+        }
+        let sessionCookie = "oauth_token=\(UUID().uuidString); Path=/; Max-Age=600; Secure; HttpOnly"
         switch (url.host ?? "", url.path) {
-        case ("synergia.librus.pl", "/loguj/portalRodzina"):
-            data = Data("<html>login</html>".utf8)
         case ("api.librus.pl", "/OAuth/Authorization") where request.httpMethod == "POST":
             if Self.formFields(body)["pass"] == Self.acceptedPassword {
                 data = Data(#"{"status":"ok","goTo":"/OAuth/Authorization/2FA?client_id=46"}"#.utf8)
@@ -70,10 +91,44 @@ final class FakeLibrus: URLProtocol {
                 data = Data(#"{"status":"error","errors":[{"message":"Nieprawidłowe dane"}]}"#.utf8)
             }
         case ("api.librus.pl", "/OAuth/Authorization/2FA"):
-            Self.setSessionCookie() // koniec łańcucha przekierowań
-            data = Data("<html>ok</html>".utf8)
+            switch Self.chainMode {
+            case .direct:
+                Self.setSessionCookie()
+                data = Data("<html>ok</html>".utf8)
+            case .redirectsWithSetCookie, .noOauthTokenButGatewayAccepts, .oauthTokenOnlyFromRefresh, .broken:
+                redirect("/OAuth/Authorization/PerformLogin?client_id=46", cookie: "oauth_state=abc; Path=/OAuth")
+            }
+        case ("api.librus.pl", "/OAuth/Authorization/PerformLogin"):
+            redirect("https://synergia.librus.pl/loguj/portalRodzina?code=SECRETCODE&state=abc")
+        case ("synergia.librus.pl", "/loguj/portalRodzina") where url.query?.contains("code=") == true:
+            switch Self.chainMode {
+            case .redirectsWithSetCookie:
+                redirect("/uczen/index", cookie: sessionCookie)
+            case .noOauthTokenButGatewayAccepts:
+                Self.gatewaySessionValid = true
+                redirect("/uczen/index", cookie: "DZIENNIKSID=L01~x; Path=/; Secure")
+            case .oauthTokenOnlyFromRefresh, .broken:
+                redirect("/uczen/index", cookie: "DZIENNIKSID=L01~x; Path=/; Secure")
+            case .direct:
+                break
+            }
+        case ("synergia.librus.pl", "/loguj/portalRodzina"):
+            data = Data("<html>login</html>".utf8)
+        case ("synergia.librus.pl", "/uczen/index"):
+            data = Data("<html>Synergia</html>".utf8)
         case ("synergia.librus.pl", "/refreshToken"):
-            if Self.refreshWorks { Self.setSessionCookie() } else { status = 302 }
+            if Self.chainMode == .oauthTokenOnlyFromRefresh || (Self.refreshWorks && Self.chainMode != .broken) {
+                headers["Set-Cookie"] = sessionCookie
+            } else {
+                redirect("https://synergia.librus.pl/loguj")
+            }
+        case ("synergia.librus.pl", "/gateway/api/2.0/Auth/TokenInfo"):
+            let hasToken = Self.storage?.cookies(for: URL(string: "https://synergia.librus.pl")!)?.contains { $0.name == "oauth_token" } ?? false
+            if hasToken || Self.gatewaySessionValid {
+                data = Data(#"{"UserIdentifier":"123u","Code":"ok"}"#.utf8)
+            } else {
+                status = 401
+            }
         case ("synergia.librus.pl", let path) where path.hasPrefix("/gateway/api/2.0/"):
             let endpoint = String(path.dropFirst("/gateway/api/2.0/".count))
             switch endpoint {
@@ -81,6 +136,8 @@ final class FakeLibrus: URLProtocol {
             case "Users": data = Data(#"{"Users":[{"Id":"100","FirstName":"Anna","LastName":"Nowak"}]}"#.utf8)
             case "Classrooms": data = Data(#"{"Classrooms":[{"Id":"5","Symbol":"12"}]}"#.utf8)
             case "VirtualClasses": status = 403
+            case _ where !(Self.storage?.cookies(for: URL(string: "https://synergia.librus.pl")!)?.contains { $0.name == "oauth_token" } ?? false) && !Self.gatewaySessionValid:
+                status = 401
             case "Timetables":
                 if Self.expireSessionOnFirstTimetable {
                     Self.expireSessionOnFirstTimetable = false
@@ -96,7 +153,7 @@ final class FakeLibrus: URLProtocol {
         default:
             status = 404
         }
-        let response = HTTPURLResponse(url: url, statusCode: status, httpVersion: "HTTP/1.1", headerFields: ["Content-Type": "application/json"])!
+        let response = HTTPURLResponse(url: url, statusCode: status, httpVersion: "HTTP/1.1", headerFields: headers)!
         client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
         client?.urlProtocol(self, didLoad: data)
         client?.urlProtocolDidFinishLoading(self)
@@ -117,6 +174,8 @@ final class LibrusClientFlowTests: XCTestCase {
         FakeLibrus.log = []
         FakeLibrus.expireSessionOnFirstTimetable = false
         FakeLibrus.refreshWorks = true
+        FakeLibrus.chainMode = .direct
+        FakeLibrus.gatewaySessionValid = false
         FakeLibrus.timetableData = Data(#"""
         {"Timetable":{"2026-12-07":[[],[{"LessonNo":"1","HourFrom":"08:00","HourTo":"08:45","Subject":{"Id":"10"},"Teacher":{"Id":"100"},"Classroom":{"Id":"5"},"IsCanceled":false,"IsSubstitutionClass":false}]]}}
         """#.utf8)
@@ -203,5 +262,56 @@ final class LibrusClientFlowTests: XCTestCase {
         XCTAssertTrue(names.contains("DeviceCookie"))
         let hasSession = await client.hasSessionCookie
         XCTAssertFalse(hasSession)
+    }
+
+    // MARK: Warianty końca logowania (przyczyna „brak ciasteczka sesji”)
+
+    func testRealisticRedirectChainStoresCookiesFromRedirects() async throws {
+        FakeLibrus.chainMode = .redirectsWithSetCookie
+        let client = client()
+        try await client.login()
+        let hasSession = await client.hasSessionCookie
+        XCTAssertTrue(hasSession, "oauth_token z nagłówka Set-Cookie odpowiedzi 302 musi zostać zapisany")
+        let lessons = try await client.fetchLessons(weekStarts: [monday])
+        XCTAssertEqual(lessons.count, 1)
+        let paths = FakeLibrus.log.map(\.url.path)
+        XCTAssertTrue(paths.contains("/OAuth/Authorization/PerformLogin"))
+        XCTAssertTrue(paths.contains("/uczen/index"), "Przekierowania śledzone do końca")
+    }
+
+    func testLoginSucceedsWhenGatewayAcceptsSessionWithoutOauthToken() async throws {
+        FakeLibrus.chainMode = .noOauthTokenButGatewayAccepts
+        let client = client()
+        try await client.login()
+        let lessons = try await client.fetchLessons(weekStarts: [monday])
+        XCTAssertEqual(lessons.count, 1)
+        XCTAssertEqual(FakeLibrus.log.filter { $0.method == "POST" }.count, 1, "Bez ponownego logowania przy każdym żądaniu")
+    }
+
+    func testLoginSucceedsWhenOauthTokenComesFromRefresh() async throws {
+        FakeLibrus.chainMode = .oauthTokenOnlyFromRefresh
+        let client = client()
+        try await client.login()
+        let hasSession = await client.hasSessionCookie
+        XCTAssertTrue(hasSession)
+    }
+
+    func testBrokenLoginReportsDiagnosticsWithoutSecrets() async throws {
+        FakeLibrus.chainMode = .broken
+        let client = client()
+        do {
+            try await client.login()
+            XCTFail("Powinno rzucić błąd")
+        } catch {
+            XCTAssertEqual(error as? LibrusError, .loginFailed("brak ciasteczka sesji"))
+        }
+        let report = await client.diagnostics()
+        XCTAssertTrue(report.contains("302 api.librus.pl/OAuth/Authorization/2FA"))
+        XCTAssertTrue(report.contains("DZIENNIKSID"))
+        XCTAssertTrue(report.contains("TokenInfo"))
+        XCTAssertFalse(report.contains(FakeLibrus.acceptedPassword), "Bez hasła")
+        XCTAssertFalse(report.contains("SECRETCODE"), "Bez parametrów URL (code/state)")
+        XCTAssertFalse(report.contains("L01~x"), "Bez wartości ciasteczek")
+        XCTAssertFalse(report.contains("1234567u"), "Bez loginu")
     }
 }

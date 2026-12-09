@@ -17,6 +17,8 @@ final class AppModel {
     private(set) var isRefreshing = false
     private(set) var isLoggingIn = false
     var errorMessage: String?
+    /// Szczegóły ostatniego nieudanego logowania (bez haseł) — do skopiowania przy zgłaszaniu problemu.
+    private(set) var lastDiagnostics: String?
     /// Zegar odświeżany co 15 s — od niego zależy pasek menu.
     private(set) var now = Date()
     var selectedDayKey = SchoolCalendar.dayKey(Date())
@@ -108,6 +110,7 @@ final class AppModel {
         defer { isLoggingIn = false }
 
         let client = LibrusClient(credentials: { credentials })
+        lastDiagnostics = nil
         do {
             try await client.login()
             try keychain.save(credentials)
@@ -119,7 +122,28 @@ final class AppModel {
             await refresh()
         } catch {
             errorMessage = error.localizedDescription
+            await recordDiagnostics(from: client, error: error)
         }
+    }
+
+    /// Zapisuje ślad logowania (bez haseł i wartości ciasteczek) w pamięci i w ~/Library/Logs/Dzwonek/login.log.
+    private func recordDiagnostics(from client: LibrusClient, error: Error) async {
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
+        let report = [
+            "Dzwonek \(version), macOS \(ProcessInfo.processInfo.operatingSystemVersionString)",
+            "Błąd: \(error.localizedDescription)",
+            await client.diagnostics(),
+        ].joined(separator: "\n")
+        lastDiagnostics = report
+        let logs = FileManager.default.homeDirectoryForCurrentUser.appending(path: "Library/Logs/Dzwonek")
+        try? FileManager.default.createDirectory(at: logs, withIntermediateDirectories: true)
+        try? (report + "\n").write(to: logs.appending(path: "login.log"), atomically: true, encoding: .utf8)
+    }
+
+    func copyDiagnostics() {
+        guard let lastDiagnostics else { return }
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(lastDiagnostics, forType: .string)
     }
 
     func enableDemo() {
@@ -141,6 +165,7 @@ final class AppModel {
         lessons = []
         lastUpdated = nil
         errorMessage = nil
+        lastDiagnostics = nil
         mode = .needsLogin
     }
 
@@ -169,6 +194,9 @@ final class AppModel {
         } catch {
             // Zostawiamy ostatni plan z pamięci podręcznej i pokazujemy błąd.
             errorMessage = error.localizedDescription
+            if let client = librus, case LibrusError.loginFailed = error {
+                await recordDiagnostics(from: client, error: error)
+            }
         }
     }
 
