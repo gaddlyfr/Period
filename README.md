@@ -113,3 +113,7 @@ MacClass/
 ├── MacClassTests/     testy + przykładowe odpowiedzi Librusa (Fixtures)
 └── scripts/          install.sh, check.sh, generate_icon.swift
 ```
+
+## Licencja
+
+MIT — szczegóły w pliku [LICENSE](LICENSE).
