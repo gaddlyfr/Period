@@ -34,6 +34,20 @@ struct SettingsView: View {
                     }
                 }
                 .foregroundStyle(Theme.Colors.textPrimary)
+                if case .librus = model.mode {
+                    Toggle("Zapamiętaj hasło i loguj automatycznie", isOn: Binding(
+                        get: { model.rememberPassword },
+                        set: { model.setRememberPassword($0) }
+                    ))
+                    Label(
+                        model.isPasswordStored
+                            ? "Hasło jest w Pęku kluczy — Dzwonek zaloguje się sam po każdym uruchomieniu."
+                            : "Hasło nie jest zapisane — po zamknięciu Dzwonka trzeba będzie zalogować się ponownie.",
+                        systemImage: model.isPasswordStored ? "key.fill" : "key.slash"
+                    )
+                    .font(.caption)
+                    .foregroundStyle(Theme.Colors.textSecondary)
+                }
             }
             .card()
 

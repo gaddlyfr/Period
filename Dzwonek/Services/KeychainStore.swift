@@ -51,8 +51,33 @@ struct KeychainStore: Sendable {
         return LibrusCredentials(login: login, password: String(decoding: data, as: UTF8.self))
     }
 
+    /// Sam login (atrybut wpisu) — bez odczytu hasła, więc bez okna zgody Pęku kluczy.
+    func storedLogin() -> String? {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecReturnAttributes as String: true,
+            kSecMatchLimit as String: kSecMatchLimitOne,
+        ]
+        var result: CFTypeRef?
+        guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess,
+              let item = result as? [String: Any] else { return nil }
+        return item[kSecAttrAccount as String] as? String
+    }
+
     func delete() {
         let query: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service]
         SecItemDelete(query as CFDictionary)
+    }
+}
+
+/// Dane logowania w pamięci na czas działania aplikacji (bez zapisu na dysk).
+final class CredentialsBox: @unchecked Sendable {
+    private let lock = NSLock()
+    private var stored: LibrusCredentials?
+
+    var value: LibrusCredentials? {
+        get { lock.withLock { stored } }
+        set { lock.withLock { stored = newValue } }
     }
 }

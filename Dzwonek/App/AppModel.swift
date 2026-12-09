@@ -27,9 +27,14 @@ final class AppModel {
     var notifyChanges: Bool { didSet { defaults.set(notifyChanges, forKey: "notifyChanges") } }
     var reminderMinutes: Int { didSet { defaults.set(reminderMinutes, forKey: "reminderMinutes"); Task { await scheduleReminders() } } }
     var showCountdown: Bool { didSet { defaults.set(showCountdown, forKey: "showCountdown") } }
+    /// Zapamiętaj hasło w Pęku kluczy i loguj automatycznie po każdym uruchomieniu.
+    private(set) var rememberPassword: Bool
+    /// Ostatnio używany login (bez hasła) — podpowiedź w formularzu.
+    private(set) var savedLogin: String?
     var launchAtLogin = SMAppService.mainApp.status == .enabled
 
     @ObservationIgnored private let keychain: KeychainStore
+    @ObservationIgnored private let sessionCredentials = CredentialsBox()
     @ObservationIgnored private let cache: TimetableCache
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let notifier = Notifier()
@@ -56,8 +61,11 @@ final class AppModel {
             lessons = snapshot.lessons
             lastUpdated = snapshot.fetchedAt
         }
-        if let credentials = keychain.load() {
-            mode = .librus(login: credentials.login)
+        rememberPassword = defaults.object(forKey: "rememberPassword") as? Bool ?? true
+        savedLogin = keychain.storedLogin() ?? defaults.string(forKey: "lastLogin")
+        // Hasło czytamy dopiero przy logowaniu — tu wystarczy wiedzieć, że jest zapisane.
+        if let login = keychain.storedLogin() {
+            mode = .librus(login: login)
             librus = makeClient()
         } else if defaults.bool(forKey: "demoMode") {
             mode = .demo
@@ -113,7 +121,14 @@ final class AppModel {
         lastDiagnostics = nil
         do {
             try await client.login()
-            try keychain.save(credentials)
+            sessionCredentials.value = credentials
+            if rememberPassword {
+                try keychain.save(credentials)
+            } else {
+                keychain.delete()
+            }
+            savedLogin = credentials.login
+            defaults.set(credentials.login, forKey: "lastLogin")
             defaults.set(false, forKey: "demoMode")
             librus = makeClient()
             mode = .librus(login: credentials.login)
@@ -158,8 +173,11 @@ final class AppModel {
         let client = librus
         Task { await client?.logout() }
         keychain.delete()
+        sessionCredentials.value = nil
+        savedLogin = nil
+        defaults.removeObject(forKey: "lastLogin")
         cache.clear()
-        notifier.removeAll()
+        if !Self.isRunningTests { notifier.removeAll() }
         defaults.set(false, forKey: "demoMode")
         librus = nil
         lessons = []
@@ -197,6 +215,11 @@ final class AppModel {
             if let client = librus, case LibrusError.loginFailed = error {
                 await recordDiagnostics(from: client, error: error)
             }
+            // Pęk kluczy nie wydał hasła (np. po aktualizacji aplikacji kliknięto „Odmów”) — prosimy o nie ponownie.
+            if case LibrusError.missingCredentials = error, mode != .demo {
+                mode = .needsLogin
+                errorMessage = String(localized: "Pęk kluczy nie udostępnił zapisanego hasła. Wpisz je ponownie — jeśli macOS zapyta o dostęp, kliknij „Zawsze pozwalaj”.")
+            }
         }
     }
 
@@ -224,8 +247,29 @@ final class AppModel {
 
     private func makeClient() -> LibrusClient {
         let keychain = keychain
-        return LibrusClient(credentials: { keychain.load() })
+        let box = sessionCredentials
+        return LibrusClient(credentials: {
+            // Najpierw pamięć (bez ponownych pytań Pęku kluczy), potem Pęk kluczy.
+            if let cached = box.value { return cached }
+            let loaded = keychain.load()
+            box.value = loaded
+            return loaded
+        })
     }
+
+    /// Wyłączenie usuwa hasło z Pęku kluczy (sesja trwa do zamknięcia aplikacji); włączenie zapisuje bieżące.
+    func setRememberPassword(_ enabled: Bool) {
+        rememberPassword = enabled
+        defaults.set(enabled, forKey: "rememberPassword")
+        if enabled {
+            if let credentials = sessionCredentials.value { try? keychain.save(credentials) }
+        } else {
+            if sessionCredentials.value == nil { sessionCredentials.value = keychain.load() }
+            keychain.delete()
+        }
+    }
+
+    var isPasswordStored: Bool { keychain.storedLogin() != nil }
 
     private func startTimers() {
         let clock = Timer(timeInterval: 15, repeats: true) { [weak self] _ in

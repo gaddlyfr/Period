@@ -22,6 +22,13 @@ struct LoginView: View {
                 .textFieldStyle(.roundedBorder)
                 .textContentType(.password)
                 .onSubmit(submit)
+            Toggle("Zapamiętaj hasło i loguj automatycznie", isOn: Binding(
+                get: { model.rememberPassword },
+                set: { model.setRememberPassword($0) }
+            ))
+            .toggleStyle(.checkbox)
+            .font(.callout)
+            .help(Text("Hasło trafi do Pęku kluczy macOS. Po wyłączeniu trzeba je podać po każdym uruchomieniu Dzwonka."))
 
             if let error = model.errorMessage {
                 Label(error, systemImage: "exclamationmark.triangle.fill")
@@ -63,6 +70,9 @@ struct LoginView: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
         .card()
+        .onAppear {
+            if login.isEmpty, let saved = model.savedLogin { login = saved }
+        }
     }
 
     private func submit() {

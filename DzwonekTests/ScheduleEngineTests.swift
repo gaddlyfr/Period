@@ -120,3 +120,45 @@ final class DemoAndStorageTests: XCTestCase {
         XCTAssertNil(store.load())
     }
 }
+
+@MainActor
+final class RememberLoginTests: XCTestCase {
+    private func makeModel(_ keychain: KeychainStore, _ defaults: UserDefaults) -> AppModel {
+        let dir = FileManager.default.temporaryDirectory.appending(path: "DzwonekRemember-\(UUID().uuidString)")
+        return AppModel(keychain: keychain, cache: TimetableCache(directory: dir), defaults: defaults)
+    }
+
+    func testSavedCredentialsLogInAutomaticallyOnLaunch() throws {
+        let keychain = KeychainStore(service: "com.local.dzwonek.tests.\(UUID().uuidString)")
+        defer { keychain.delete() }
+        let suite = "DzwonekRemember-\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+
+        XCTAssertEqual(makeModel(keychain, defaults).mode, .needsLogin)
+        try keychain.save(LibrusCredentials(login: "1234567u", password: "hasło"))
+        XCTAssertEqual(keychain.storedLogin(), "1234567u", "Login czytany bez hasła")
+        let model = makeModel(keychain, defaults)
+        XCTAssertEqual(model.mode, .librus(login: "1234567u"), "Po uruchomieniu od razu tryb Librus — bez formularza")
+        XCTAssertTrue(model.rememberPassword)
+        XCTAssertTrue(model.isPasswordStored)
+        XCTAssertEqual(model.savedLogin, "1234567u")
+    }
+
+    func testTurningOffRememberRemovesPasswordFromKeychain() throws {
+        let keychain = KeychainStore(service: "com.local.dzwonek.tests.\(UUID().uuidString)")
+        defer { keychain.delete() }
+        let suite = "DzwonekRemember-\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        try keychain.save(LibrusCredentials(login: "1234567u", password: "hasło"))
+
+        let model = makeModel(keychain, defaults)
+        model.setRememberPassword(false)
+        XCTAssertNil(keychain.load(), "Hasło usunięte z Pęku kluczy")
+        XCTAssertFalse(model.isPasswordStored)
+        XCTAssertFalse(makeModel(keychain, defaults).rememberPassword, "Wybór zapamiętany")
+        model.logout()
+        XCTAssertNil(model.savedLogin)
+    }
+}
