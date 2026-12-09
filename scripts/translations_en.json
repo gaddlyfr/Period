@@ -113,7 +113,13 @@
     "za %@": "for %@",
     "za dużo przekierowań": "too many redirects",
     "za: %@": "covering: %@",
-    "zamiast: %@": "instead of: %@"
+    "zamiast: %@": "instead of: %@",
+    "Teraz": "Now",
+    "Plan": "Timetable",
+    "Brak odliczań.": "No countdowns.",
+    "Dalej dzisiaj": "Later today",
+    "Cały plan": "Full timetable",
+    "Cały plan (+%lld)": "Full timetable (+%lld)"
   },
   "plurals": {}
 }

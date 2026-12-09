@@ -181,6 +181,16 @@
         }
       }
     },
+    "Brak odliczań.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No countdowns."
+          }
+        }
+      }
+    },
     "Brak planu": {
       "localizations": {
         "en": {
@@ -201,6 +211,26 @@
         }
       }
     },
+    "Cały plan": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Full timetable"
+          }
+        }
+      }
+    },
+    "Cały plan (+%lld)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Full timetable (+%lld)"
+          }
+        }
+      }
+    },
     "Chwilka…": {
       "localizations": {
         "en": {
@@ -217,6 +247,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "DEMO"
+          }
+        }
+      }
+    },
+    "Dalej dzisiaj": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Later today"
           }
         }
       }
@@ -571,6 +611,16 @@
         }
       }
     },
+    "Plan": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Timetable"
+          }
+        }
+      }
+    },
     "Plan lekcji i zastępstwa z Librusa w pasku menu": {
       "localizations": {
         "en": {
@@ -767,6 +817,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Your school hasn't published the timetable for this week yet."
+          }
+        }
+      }
+    },
+    "Teraz": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Now"
           }
         }
       }

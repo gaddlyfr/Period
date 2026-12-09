@@ -1,8 +1,39 @@
 import SwiftUI
 
+/// Zakładki okienka — każda ma rozsądną wysokość, więc okienko nie zasłania Docka.
+enum PopoverTab: String, CaseIterable, Identifiable {
+    case now, plan, countdown
+
+    var id: String { rawValue }
+
+    var title: LocalizedStringKey {
+        switch self {
+        case .now: "Teraz"
+        case .plan: "Plan"
+        case .countdown: "Odliczanie"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .now: "clock.fill"
+        case .plan: "calendar"
+        case .countdown: "hourglass"
+        }
+    }
+}
+
 struct PopoverView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.openSettings) private var openSettings
+    @AppStorage("popoverTab") private var tab: PopoverTab = .now
+
+    /// Najwyższa wysokość listy lekcji w zakładce Plan — dłuższy plan przewija się wewnątrz.
+    static let planListMaxHeight: CGFloat = 330
+
+    private var visibleTabs: [PopoverTab] {
+        model.showCountdowns ? PopoverTab.allCases : [.now, .plan]
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.m) {
@@ -11,12 +42,32 @@ struct PopoverView: View {
             if model.mode == .needsLogin {
                 LoginView()
             } else {
-                NowCard()
-                DayPicker()
-                LessonList(dayKey: model.selectedDayKey)
-                if model.showCountdowns && !model.countdowns.isEmpty {
-                    CountdownCard()
+                TabBar(tabs: visibleTabs, selection: Binding(
+                    get: { visibleTabs.contains(tab) ? tab : .now },
+                    set: { tab = $0 }
+                ))
+                Group {
+                    switch visibleTabs.contains(tab) ? tab : .now {
+                    case .now:
+                        NowCard()
+                        UpcomingToday { withAnimation(Theme.spring) { tab = .plan } }
+                    case .plan:
+                        DayPicker()
+                        ScrollView {
+                            LessonList(dayKey: model.selectedDayKey)
+                        }
+                        .frame(maxHeight: Self.planListMaxHeight)
+                        .fixedSize(horizontal: false, vertical: true)
+                    case .countdown:
+                        if model.countdowns.isEmpty {
+                            Text("Brak odliczań.")
+                                .foregroundStyle(Theme.Colors.textSecondary)
+                        } else {
+                            CountdownCard()
+                        }
+                    }
                 }
+                .transition(.opacity)
                 if let error = model.errorMessage {
                     Label(error, systemImage: "exclamationmark.triangle.fill")
                         .font(.caption)
@@ -409,5 +460,80 @@ struct CountdownCard: View {
             }
         }
         .card()
+    }
+}
+
+/// Pasek zakładek w kolorach motywu.
+struct TabBar: View {
+    let tabs: [PopoverTab]
+    @Binding var selection: PopoverTab
+
+    var body: some View {
+        HStack(spacing: 4) {
+            ForEach(tabs) { tab in
+                let selected = tab == selection
+                Button {
+                    withAnimation(Theme.spring) { selection = tab }
+                } label: {
+                    Label(tab.title, systemImage: tab.symbol)
+                        .font(.callout.weight(selected ? .semibold : .regular))
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 7)
+                        .foregroundStyle(selected ? .white : Theme.Colors.textSecondary)
+                        .background(
+                            RoundedRectangle(cornerRadius: 9)
+                                .fill(selected ? AnyShapeStyle(Theme.accentGradient) : AnyShapeStyle(Color.clear))
+                        )
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(selected ? .isSelected : [])
+            }
+        }
+        .padding(3)
+        .background(RoundedRectangle(cornerRadius: 12).fill(Theme.Colors.surface))
+        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Theme.Colors.border))
+    }
+}
+
+/// Zakładka „Teraz”: kolejne lekcje dziś (maks. 4) i skrót do pełnego planu.
+struct UpcomingToday: View {
+    @Environment(AppModel.self) private var model
+    let showPlan: () -> Void
+
+    static let limit = 4
+
+    var body: some View {
+        let today = SchoolCalendar.dayKey(model.now)
+        let upcoming = model.lessons(on: today).filter { $0.end > model.now }
+        let next = upcoming.filter { lesson in
+            if case let .lesson(current, _) = model.status { return lesson.id != current.id }
+            return true
+        }
+        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+            if !next.isEmpty {
+                Text("Dalej dzisiaj")
+                    .font(.caption.weight(.semibold))
+                    .textCase(.uppercase)
+                    .foregroundStyle(Theme.Colors.accentLight)
+                VStack(spacing: 0) {
+                    ForEach(next.prefix(Self.limit)) { lesson in
+                        LessonRow(lesson: lesson, isCurrent: false, isPast: false)
+                        if lesson.id != next.prefix(Self.limit).last?.id {
+                            Divider().overlay(Theme.Colors.border)
+                        }
+                    }
+                }
+                .padding(.vertical, Theme.Spacing.xs)
+                .background(RoundedRectangle(cornerRadius: Theme.cardRadius).fill(Theme.Colors.surface))
+                .overlay(RoundedRectangle(cornerRadius: Theme.cardRadius).strokeBorder(Theme.Colors.border))
+            }
+            Button(action: showPlan) {
+                Label(next.count > Self.limit ? "Cały plan (+\(next.count - Self.limit))" : "Cały plan", systemImage: "calendar")
+                    .font(.callout)
+            }
+            .buttonStyle(.borderless)
+            .foregroundStyle(Theme.Colors.accentLight)
+        }
     }
 }
