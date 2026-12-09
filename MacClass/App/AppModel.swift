@@ -27,6 +27,10 @@ final class AppModel {
     var notifyChanges: Bool { didSet { defaults.set(notifyChanges, forKey: "notifyChanges") } }
     var reminderMinutes: Int { didSet { defaults.set(reminderMinutes, forKey: "reminderMinutes"); Task { await scheduleReminders() } } }
     var showCountdown: Bool { didSet { defaults.set(showCountdown, forKey: "showCountdown") } }
+    /// Karta „Odliczanie” (weekend, święta, ferie, wakacje) w okienku.
+    var showCountdowns: Bool { didSet { defaults.set(showCountdowns, forKey: "showCountdowns") } }
+    /// Początek ferii zimowych (różny w województwach) — ustawiany ręcznie.
+    var winterBreakStart: Date? { didSet { defaults.set(winterBreakStart, forKey: "winterBreakStart") } }
     /// Zapamiętaj hasło w Pęku kluczy i loguj automatycznie po każdym uruchomieniu.
     private(set) var rememberPassword: Bool
     /// Ostatnio używany login (bez hasła) — podpowiedź w formularzu.
@@ -59,6 +63,8 @@ final class AppModel {
         notifyChanges = defaults.object(forKey: "notifyChanges") as? Bool ?? true
         reminderMinutes = defaults.object(forKey: "reminderMinutes") as? Int ?? 0
         showCountdown = defaults.object(forKey: "showCountdown") as? Bool ?? true
+        showCountdowns = defaults.object(forKey: "showCountdowns") as? Bool ?? true
+        winterBreakStart = defaults.object(forKey: "winterBreakStart") as? Date
 
         if let snapshot = cache.load() {
             lessons = snapshot.lessons
@@ -91,6 +97,10 @@ final class AppModel {
     /// Dni robocze bieżącego i następnego tygodnia, dla których jest plan.
     var availableDays: [String] {
         Array(Set(lessons.map(\.dayKey))).sorted()
+    }
+
+    var countdowns: [Countdown] {
+        Countdowns.all(lessons: lessons, now: now, winterBreakStart: winterBreakStart)
     }
 
     func lessons(on dayKey: String) -> [Lesson] {

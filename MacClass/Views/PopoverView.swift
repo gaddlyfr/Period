@@ -14,6 +14,9 @@ struct PopoverView: View {
                 NowCard()
                 DayPicker()
                 LessonList(dayKey: model.selectedDayKey)
+                if model.showCountdowns && !model.countdowns.isEmpty {
+                    CountdownCard()
+                }
                 if let error = model.errorMessage {
                     Label(error, systemImage: "exclamationmark.triangle.fill")
                         .font(.caption)
@@ -374,5 +377,37 @@ struct LessonProgressBar: View {
         .accessibilityElement()
         .accessibilityLabel(Text("Postęp lekcji"))
         .accessibilityValue(Text("\(Int(fraction * 100)) procent"))
+    }
+}
+
+/// Odliczanie: koniec lekcji, weekend, święta, ferie, wakacje.
+struct CountdownCard: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+            Text("Odliczanie")
+                .font(.caption.weight(.semibold))
+                .textCase(.uppercase)
+                .foregroundStyle(Theme.Colors.accentLight)
+            ForEach(model.countdowns) { countdown in
+                HStack(spacing: Theme.Spacing.s) {
+                    Image(systemName: countdown.symbol)
+                        .foregroundStyle(Theme.accentGradient)
+                        .frame(width: 20)
+                        .accessibilityHidden(true)
+                    Text(countdown.title)
+                        .foregroundStyle(Theme.Colors.textPrimary)
+                    Spacer()
+                    Text(Countdowns.text(from: model.now, to: countdown.target))
+                        .font(.callout.weight(.semibold).monospacedDigit())
+                        .foregroundStyle(Theme.Colors.textPrimary)
+                        .contentTransition(.numericText())
+                }
+                .font(.callout)
+                .accessibilityElement(children: .combine)
+            }
+        }
+        .card()
     }
 }

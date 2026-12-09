@@ -65,6 +65,23 @@ struct SettingsView: View {
                     Text("5 min").tag(5)
                     Text("10 min").tag(10)
                 }
+                Toggle("Pokazuj odliczanie (weekend, święta, ferie, wakacje)", isOn: $model.showCountdowns)
+                HStack {
+                    Toggle("Ferie zimowe od:", isOn: Binding(
+                        get: { model.winterBreakStart != nil },
+                        set: { model.winterBreakStart = $0 ? (model.winterBreakStart ?? Date()) : nil }
+                    ))
+                    if model.winterBreakStart != nil {
+                        DatePicker("", selection: Binding(
+                            get: { model.winterBreakStart ?? Date() },
+                            set: { model.winterBreakStart = $0 }
+                        ), displayedComponents: .date)
+                        .labelsHidden()
+                    }
+                }
+                Text("Termin ferii zależy od województwa — sprawdź go na stronie kuratorium lub szkoły.")
+                    .font(.caption)
+                    .foregroundStyle(Theme.Colors.textSecondary)
                 Toggle("Uruchamiaj MacClass po zalogowaniu", isOn: Binding(
                     get: { model.launchAtLogin },
                     set: { model.setLaunchAtLogin($0) }
