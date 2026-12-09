@@ -1,0 +1,23 @@
+{
+  "Timetable": {
+    "2026-12-07": [
+      [],
+      [{"LessonNo": "1", "HourFrom": "08:00", "HourTo": "08:45", "Subject": {"Id": "10", "Url": "x"}, "Teacher": {"Id": "100"}, "Classroom": {"Id": "5"}, "IsCanceled": false, "IsSubstitutionClass": false}],
+      [{"LessonNo": "2", "HourFrom": "08:55", "HourTo": "09:40", "Subject": {"Id": "11"}, "Teacher": {"Id": "101"}, "Classroom": {"Id": "6"}, "IsCanceled": true, "IsSubstitutionClass": false}],
+      [
+        {"LessonNo": "3", "HourFrom": "09:50", "HourTo": "10:35", "Subject": {"Id": "12"}, "Teacher": {"Id": "102"}, "Classroom": {"Id": "7"}, "VirtualClass": {"Id": "900"}, "IsCanceled": false, "IsSubstitutionClass": false},
+        {"LessonNo": "3", "HourFrom": "09:50", "HourTo": "10:35", "Subject": {"Id": "13"}, "Teacher": {"Id": "103"}, "Classroom": {"Id": "8"}, "VirtualClass": {"Id": "901"}, "IsCanceled": false, "IsSubstitutionClass": false}
+      ]
+    ],
+    "2026-12-08": [
+      [],
+      [{"LessonNo": 1, "HourFrom": "08:00", "HourTo": "08:45", "Subject": {"Id": 10}, "Teacher": {"Id": 104}, "Classroom": null, "IsCanceled": false, "IsSubstitutionClass": true,
+        "OrgSubject": {"Id": "11"}, "OrgTeacher": {"Id": "101"}, "OrgClassroom": {"Id": "6"}, "OrgDate": "2026-12-08", "OrgLessonNo": "1", "SubstitutionNote": "  Wycieczka  "}],
+      [{"LessonNo": "2", "HourFrom": "08:55", "HourTo": "09:40", "Subject": {"Id": "10"}, "Teacher": {"Id": "100"}, "Classroom": {"Id": "9"}, "IsCanceled": false, "IsSubstitutionClass": true,
+        "OrgSubject": {"Id": "10"}, "OrgTeacher": {"Id": "100"}, "OrgClassroom": {"Id": "5"}, "SubstitutionNote": null}],
+      [{"LessonNo": "3", "HourFrom": "09:50", "HourTo": "10:35", "Subject": {"Id": "12"}, "Teacher": {"Id": "104"}, "Classroom": {"Id": "7"}, "IsCanceled": false, "IsSubstitutionClass": true,
+        "OrgSubject": {"Id": "12"}, "OrgTeacher": {"Id": "102"}}]
+    ],
+    "2026-12-09": [[], [], []]
+  }
+}

@@ -1,0 +1,65 @@
+import SwiftUI
+
+struct LoginView: View {
+    @Environment(AppModel.self) private var model
+    @State private var login = ""
+    @State private var password = ""
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.m) {
+            Text("Zaloguj się do Librusa")
+                .font(.title3.weight(.bold))
+                .foregroundStyle(Theme.Colors.textPrimary)
+            Text("Użyj loginu i hasła do Librus Synergia (konta ucznia lub rodzica).")
+                .font(.callout)
+                .foregroundStyle(Theme.Colors.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            TextField("Login", text: $login)
+                .textFieldStyle(.roundedBorder)
+                .textContentType(.username)
+            SecureField("Hasło", text: $password)
+                .textFieldStyle(.roundedBorder)
+                .textContentType(.password)
+                .onSubmit(submit)
+
+            if let error = model.errorMessage {
+                Label(error, systemImage: "exclamationmark.triangle.fill")
+                    .font(.caption)
+                    .foregroundStyle(Theme.Colors.warning)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            HStack {
+                Button(action: submit) {
+                    if model.isLoggingIn {
+                        ProgressView().controlSize(.small)
+                    } else {
+                        Text("Zaloguj")
+                    }
+                }
+                .buttonStyle(.borderedProminent)
+                .disabled(model.isLoggingIn || login.isEmpty || password.isEmpty)
+                .keyboardShortcut(.defaultAction)
+                Spacer()
+                Button("Wypróbuj na przykładowym planie") { model.enableDemo() }
+                    .buttonStyle(.borderless)
+                    .font(.callout)
+            }
+
+            Label("Hasło trafia wyłącznie do Librusa i do Pęku kluczy na tym Macu. Dzwonek korzysta z nieoficjalnego API Librusa — jeśli Librus coś zmieni, logowanie może chwilowo przestać działać.", systemImage: "lock.shield")
+                .font(.caption)
+                .foregroundStyle(Theme.Colors.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .card()
+    }
+
+    private func submit() {
+        guard !login.isEmpty, !password.isEmpty else { return }
+        Task {
+            await model.login(login, password: password)
+            if model.mode != .needsLogin { password = "" }
+        }
+    }
+}

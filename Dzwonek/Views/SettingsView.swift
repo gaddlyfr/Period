@@ -1,0 +1,80 @@
+import SwiftUI
+
+struct SettingsView: View {
+    @Environment(AppModel.self) private var model
+    @State private var confirmLogout = false
+
+    var body: some View {
+        @Bindable var model = model
+        VStack(alignment: .leading, spacing: Theme.Spacing.l) {
+            HStack(spacing: Theme.Spacing.s) {
+                Image(systemName: "bell.fill")
+                    .font(.largeTitle.weight(.semibold))
+                    .foregroundStyle(Theme.accentGradient)
+                VStack(alignment: .leading) {
+                    Text("Dzwonek").font(.largeTitle.weight(.bold)).foregroundStyle(Theme.Colors.textPrimary)
+                    Text("Plan lekcji i zastępstwa z Librusa w pasku menu").foregroundStyle(Theme.Colors.textSecondary)
+                }
+            }
+
+            VStack(alignment: .leading, spacing: Theme.Spacing.m) {
+                Label("Konto", systemImage: "person.crop.circle").font(.headline)
+                HStack {
+                    switch model.mode {
+                    case let .librus(login):
+                        Text("Zalogowano do Librusa jako **\(login)**")
+                    case .demo:
+                        Text("Tryb demo — przykładowy plan")
+                    case .needsLogin:
+                        Text("Nie zalogowano")
+                    }
+                    Spacer()
+                    if model.mode != .needsLogin {
+                        Button(model.mode == .demo ? "Wyjdź z trybu demo" : "Wyloguj") { confirmLogout = true }
+                    }
+                }
+                .foregroundStyle(Theme.Colors.textPrimary)
+            }
+            .card()
+
+            VStack(alignment: .leading, spacing: Theme.Spacing.m) {
+                Label("Pasek menu i powiadomienia", systemImage: "bell.badge").font(.headline)
+                Toggle("Pokazuj odliczanie do końca lekcji / przerwy", isOn: $model.showCountdown)
+                Toggle("Powiadamiaj o nowych zastępstwach i odwołanych lekcjach", isOn: Binding(
+                    get: { model.notifyChanges },
+                    set: { model.setNotifyChanges($0) }
+                ))
+                Picker("Przypomnienie przed lekcją", selection: $model.reminderMinutes) {
+                    Text("Wyłączone").tag(0)
+                    Text("1 min").tag(1)
+                    Text("3 min").tag(3)
+                    Text("5 min").tag(5)
+                    Text("10 min").tag(10)
+                }
+                Toggle("Uruchamiaj Dzwonek po zalogowaniu", isOn: Binding(
+                    get: { model.launchAtLogin },
+                    set: { model.setLaunchAtLogin($0) }
+                ))
+                Text("Plan odświeża się co 30 minut i po wybudzeniu Maca. Ostatnio pobrany plan działa też bez internetu.")
+                    .font(.caption)
+                    .foregroundStyle(Theme.Colors.textSecondary)
+            }
+            .card()
+
+            Text("Dzwonek nie jest powiązany z Librusem ani Synergią. Korzysta z nieoficjalnego API, bez telemetrii; dane trafiają tylko do serwerów Librusa.")
+                .font(.caption)
+                .foregroundStyle(Theme.Colors.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(Theme.Spacing.xl)
+        .frame(width: 520)
+        .background(Theme.Colors.background)
+        .tint(Theme.Colors.accent)
+        .alert(model.mode == .demo ? "Wyjść z trybu demo?" : "Wylogować z Librusa?", isPresented: $confirmLogout) {
+            Button(model.mode == .demo ? "Wyjdź" : "Wyloguj", role: .destructive) { model.logout() }
+            Button("Anuluj", role: .cancel) {}
+        } message: {
+            Text("Zapisane hasło i pobrany plan zostaną usunięte z tego Maca.")
+        }
+    }
+}

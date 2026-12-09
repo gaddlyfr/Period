@@ -1,0 +1,9 @@
+{
+  "Timetable": {
+    "2026-12-10": [
+      [{"LessonNo": "1", "HourFrom": "8:00", "HourTo": "8:45", "Subject": {"Id": "1", "Name": "Chemia", "Short": "chem"}, "Teacher": {"Id": "2", "FirstName": "Katarzyna", "LastName": "Wójcik"}, "Classroom": {"Id": "3", "Symbol": "27"}, "IsCanceled": "false"}],
+      [{"LessonNo": "2", "HourTo": "09:40", "Subject": {"Id": "1"}}],
+      {"LessonNo": "3", "HourFrom": "09:50", "HourTo": "10:35", "Subject": {"Id": "999"}, "IsCancelled": true}
+    ]
+  }
+}

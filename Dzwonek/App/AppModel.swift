@@ -1,0 +1,224 @@
+import AppKit
+import Observation
+import ServiceManagement
+
+@Observable
+@MainActor
+final class AppModel {
+    enum Mode: Equatable {
+        case needsLogin
+        case demo
+        case librus(login: String)
+    }
+
+    private(set) var mode: Mode = .needsLogin
+    private(set) var lessons: [Lesson] = []
+    private(set) var lastUpdated: Date?
+    private(set) var isRefreshing = false
+    private(set) var isLoggingIn = false
+    var errorMessage: String?
+    /// Zegar odświeżany co 15 s — od niego zależy pasek menu.
+    private(set) var now = Date()
+    var selectedDayKey = SchoolCalendar.dayKey(Date())
+
+    // Ustawienia
+    var notifyChanges: Bool { didSet { defaults.set(notifyChanges, forKey: "notifyChanges") } }
+    var reminderMinutes: Int { didSet { defaults.set(reminderMinutes, forKey: "reminderMinutes"); Task { await scheduleReminders() } } }
+    var showCountdown: Bool { didSet { defaults.set(showCountdown, forKey: "showCountdown") } }
+    var launchAtLogin = SMAppService.mainApp.status == .enabled
+
+    @ObservationIgnored private let keychain: KeychainStore
+    @ObservationIgnored private let cache: TimetableCache
+    @ObservationIgnored private let defaults: UserDefaults
+    @ObservationIgnored private let notifier = Notifier()
+    @ObservationIgnored private var librus: LibrusClient?
+    @ObservationIgnored private var clockTimer: Timer?
+    @ObservationIgnored private var refreshTimer: Timer?
+    @ObservationIgnored private var wakeObserver: NSObjectProtocol?
+
+    static let refreshInterval: TimeInterval = 30 * 60
+
+    static var isRunningTests: Bool {
+        ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+    }
+
+    init(keychain: KeychainStore = KeychainStore(), cache: TimetableCache = TimetableCache(), defaults: UserDefaults = .standard) {
+        self.keychain = keychain
+        self.cache = cache
+        self.defaults = defaults
+        notifyChanges = defaults.object(forKey: "notifyChanges") as? Bool ?? true
+        reminderMinutes = defaults.object(forKey: "reminderMinutes") as? Int ?? 0
+        showCountdown = defaults.object(forKey: "showCountdown") as? Bool ?? true
+
+        if let snapshot = cache.load() {
+            lessons = snapshot.lessons
+            lastUpdated = snapshot.fetchedAt
+        }
+        if let credentials = keychain.load() {
+            mode = .librus(login: credentials.login)
+            librus = makeClient()
+        } else if defaults.bool(forKey: "demoMode") {
+            mode = .demo
+        }
+        guard !Self.isRunningTests else { return }
+        startTimers()
+        Task { await refresh() }
+    }
+
+    // MARK: Wyliczenia
+
+    var status: NowStatus { ScheduleEngine.status(at: now, lessons: lessons) }
+
+    var menuTitle: String {
+        guard showCountdown else { return "" }
+        return ScheduleEngine.menuTitle(for: status, now: now)
+    }
+
+    /// Dni robocze bieżącego i następnego tygodnia, dla których jest plan.
+    var availableDays: [String] {
+        Array(Set(lessons.map(\.dayKey))).sorted()
+    }
+
+    func lessons(on dayKey: String) -> [Lesson] {
+        ScheduleEngine.lessons(on: dayKey, from: lessons)
+    }
+
+    func hasChanges(on dayKey: String) -> Bool {
+        lessons.contains { $0.dayKey == dayKey && $0.hasChange }
+    }
+
+    /// Dzień pokazywany domyślnie: dziś, a po lekcjach — następny dzień z planem.
+    func defaultDayKey() -> String {
+        let today = SchoolCalendar.dayKey(now)
+        if case let .dayOver(next) = status, let next { return next.dayKey }
+        if availableDays.contains(today) { return today }
+        return availableDays.first { $0 > today } ?? today
+    }
+
+    // MARK: Konto
+
+    func login(_ login: String, password: String) async {
+        let credentials = LibrusCredentials(login: login.trimmingCharacters(in: .whitespaces), password: password)
+        guard !credentials.login.isEmpty, !credentials.password.isEmpty else {
+            errorMessage = String(localized: "Wpisz login i hasło.")
+            return
+        }
+        isLoggingIn = true
+        errorMessage = nil
+        defer { isLoggingIn = false }
+
+        let client = LibrusClient(credentials: { credentials })
+        do {
+            try await client.login()
+            try keychain.save(credentials)
+            defaults.set(false, forKey: "demoMode")
+            librus = makeClient()
+            mode = .librus(login: credentials.login)
+            lessons = []
+            if notifyChanges || reminderMinutes > 0 { _ = await notifier.requestAuthorization() }
+            await refresh()
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    func enableDemo() {
+        defaults.set(true, forKey: "demoMode")
+        mode = .demo
+        lessons = []
+        errorMessage = nil
+        Task { await refresh() }
+    }
+
+    func logout() {
+        let client = librus
+        Task { await client?.logout() }
+        keychain.delete()
+        cache.clear()
+        notifier.removeAll()
+        defaults.set(false, forKey: "demoMode")
+        librus = nil
+        lessons = []
+        lastUpdated = nil
+        errorMessage = nil
+        mode = .needsLogin
+    }
+
+    // MARK: Odświeżanie
+
+    func refresh() async {
+        guard !isRefreshing, mode != .needsLogin else { return }
+        isRefreshing = true
+        defer { isRefreshing = false }
+
+        let monday = SchoolCalendar.weekStart(for: Date())
+        let nextMonday = SchoolCalendar.calendar.date(byAdding: .day, value: 7, to: monday) ?? monday
+        let provider: TimetableProviding = mode == .demo ? DemoTimetable() : (librus ?? makeClient())
+        do {
+            let fetched = try await provider.fetchLessons(weekStarts: [monday, nextMonday])
+            let changes = ChangeDetector.newChanges(previous: lessons, current: fetched, now: Date())
+            lessons = fetched
+            lastUpdated = Date()
+            errorMessage = nil
+            cache.save(.init(lessons: fetched, fetchedAt: Date(), isDemo: mode == .demo))
+            if notifyChanges, mode != .demo, !changes.isEmpty {
+                notifier.announce(changes: changes)
+            }
+            await scheduleReminders()
+            if !availableDays.contains(selectedDayKey) { selectedDayKey = defaultDayKey() }
+        } catch {
+            // Zostawiamy ostatni plan z pamięci podręcznej i pokazujemy błąd.
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    private func scheduleReminders() async {
+        guard !Self.isRunningTests else { return }
+        if reminderMinutes > 0 { _ = await notifier.requestAuthorization() }
+        await notifier.scheduleReminders(for: lessons, minutesBefore: reminderMinutes)
+    }
+
+    func setLaunchAtLogin(_ enabled: Bool) {
+        do {
+            if enabled { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+        launchAtLogin = SMAppService.mainApp.status == .enabled
+    }
+
+    func setNotifyChanges(_ enabled: Bool) {
+        notifyChanges = enabled
+        if enabled { Task { _ = await notifier.requestAuthorization() } }
+    }
+
+    // MARK: Prywatne
+
+    private func makeClient() -> LibrusClient {
+        let keychain = keychain
+        return LibrusClient(credentials: { keychain.load() })
+    }
+
+    private func startTimers() {
+        let clock = Timer(timeInterval: 15, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.now = Date() }
+        }
+        RunLoop.main.add(clock, forMode: .common)
+        clockTimer = clock
+
+        let refresh = Timer(timeInterval: Self.refreshInterval, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { _ = Task { await self?.refresh() } }
+        }
+        RunLoop.main.add(refresh, forMode: .common)
+        refreshTimer = refresh
+
+        wakeObserver = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didWakeNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.now = Date()
+                Task { await self?.refresh() }
+            }
+        }
+    }
+}
