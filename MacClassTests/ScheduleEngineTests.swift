@@ -1,5 +1,5 @@
 import XCTest
-@testable import Dzwonek
+@testable import MacClass
 
 final class ScheduleEngineTests: XCTestCase {
     private func lesson(_ day: String, _ no: Int, _ from: String, _ to: String, _ subject: String, status: Lesson.Status = .normal, room: String? = "12") -> Lesson {
@@ -94,7 +94,7 @@ final class DemoAndStorageTests: XCTestCase {
     }
 
     func testCacheRoundTripAndPermissions() throws {
-        let directory = FileManager.default.temporaryDirectory.appending(path: "DzwonekTests-\(UUID().uuidString)")
+        let directory = FileManager.default.temporaryDirectory.appending(path: "MacClassTests-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: directory) }
         let cache = TimetableCache(directory: directory)
         XCTAssertNil(cache.load())
@@ -109,7 +109,7 @@ final class DemoAndStorageTests: XCTestCase {
     }
 
     func testKeychainRoundTrip() throws {
-        let store = KeychainStore(service: "com.local.dzwonek.tests.\(UUID().uuidString)")
+        let store = KeychainStore(service: "com.local.macclass.tests.\(UUID().uuidString)")
         defer { store.delete() }
         XCTAssertNil(store.load())
         try store.save(LibrusCredentials(login: "1234567u", password: "zażółć"))
@@ -124,14 +124,14 @@ final class DemoAndStorageTests: XCTestCase {
 @MainActor
 final class RememberLoginTests: XCTestCase {
     private func makeModel(_ keychain: KeychainStore, _ defaults: UserDefaults) -> AppModel {
-        let dir = FileManager.default.temporaryDirectory.appending(path: "DzwonekRemember-\(UUID().uuidString)")
+        let dir = FileManager.default.temporaryDirectory.appending(path: "MacClassRemember-\(UUID().uuidString)")
         return AppModel(keychain: keychain, cache: TimetableCache(directory: dir), defaults: defaults)
     }
 
     func testSavedCredentialsLogInAutomaticallyOnLaunch() throws {
-        let keychain = KeychainStore(service: "com.local.dzwonek.tests.\(UUID().uuidString)")
+        let keychain = KeychainStore(service: "com.local.macclass.tests.\(UUID().uuidString)")
         defer { keychain.delete() }
-        let suite = "DzwonekRemember-\(UUID().uuidString)"
+        let suite = "MacClassRemember-\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
 
@@ -146,9 +146,9 @@ final class RememberLoginTests: XCTestCase {
     }
 
     func testTurningOffRememberRemovesPasswordFromKeychain() throws {
-        let keychain = KeychainStore(service: "com.local.dzwonek.tests.\(UUID().uuidString)")
+        let keychain = KeychainStore(service: "com.local.macclass.tests.\(UUID().uuidString)")
         defer { keychain.delete() }
-        let suite = "DzwonekRemember-\(UUID().uuidString)"
+        let suite = "MacClassRemember-\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         try keychain.save(LibrusCredentials(login: "1234567u", password: "hasło"))

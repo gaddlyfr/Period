@@ -64,7 +64,7 @@ struct LoginView: View {
                     .font(.callout)
             }
 
-            Label("Hasło trafia wyłącznie do Librusa i do Pęku kluczy na tym Macu. Dzwonek korzysta z nieoficjalnego API Librusa — jeśli Librus coś zmieni, logowanie może chwilowo przestać działać.", systemImage: "lock.shield")
+            Label("Hasło trafia wyłącznie do Librusa i do Pęku kluczy na tym Macu. MacClass korzysta z nieoficjalnego API Librusa — jeśli Librus coś zmieni, logowanie może chwilowo przestać działać.", systemImage: "lock.shield")
                 .font(.caption)
                 .foregroundStyle(Theme.Colors.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)

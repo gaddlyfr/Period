@@ -12,7 +12,7 @@ struct SettingsView: View {
                     .font(.largeTitle.weight(.semibold))
                     .foregroundStyle(Theme.accentGradient)
                 VStack(alignment: .leading) {
-                    Text("Dzwonek").font(.largeTitle.weight(.bold)).foregroundStyle(Theme.Colors.textPrimary)
+                    Text("MacClass").font(.largeTitle.weight(.bold)).foregroundStyle(Theme.Colors.textPrimary)
                     Text("Plan lekcji i zastępstwa z Librusa w pasku menu").foregroundStyle(Theme.Colors.textSecondary)
                 }
             }
@@ -41,7 +41,7 @@ struct SettingsView: View {
                     ))
                     Label(
                         model.isPasswordStored
-                            ? "Hasło jest w Pęku kluczy — Dzwonek zaloguje się sam po każdym uruchomieniu."
+                            ? "Hasło jest w Pęku kluczy — MacClass zaloguje się sam po każdym uruchomieniu."
                             : "Hasło nie jest zapisane — po zamknięciu Dzwonka trzeba będzie zalogować się ponownie.",
                         systemImage: model.isPasswordStored ? "key.fill" : "key.slash"
                     )
@@ -65,7 +65,7 @@ struct SettingsView: View {
                     Text("5 min").tag(5)
                     Text("10 min").tag(10)
                 }
-                Toggle("Uruchamiaj Dzwonek po zalogowaniu", isOn: Binding(
+                Toggle("Uruchamiaj MacClass po zalogowaniu", isOn: Binding(
                     get: { model.launchAtLogin },
                     set: { model.setLaunchAtLogin($0) }
                 ))
@@ -75,7 +75,7 @@ struct SettingsView: View {
             }
             .card()
 
-            Text("Dzwonek nie jest powiązany z Librusem ani Synergią. Korzysta z nieoficjalnego API, bez telemetrii; dane trafiają tylko do serwerów Librusa.")
+            Text("MacClass nie jest powiązany z Librusem ani Synergią. Korzysta z nieoficjalnego API, bez telemetrii; dane trafiają tylko do serwerów Librusa.")
                 .font(.caption)
                 .foregroundStyle(Theme.Colors.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)

@@ -1,6 +1,6 @@
 #!/usr/bin/env swift
-// Generuje ikonę aplikacji Dzwonek (czarne tło, fioletowy dzwonek z iskrami).
-// Użycie: swift scripts/generate_icon.swift Dzwonek/Resources/Assets.xcassets/AppIcon.appiconset
+// Generuje ikonę aplikacji MacClass (czarne tło, fioletowy macclass z iskrami).
+// Użycie: swift scripts/generate_icon.swift MacClass/Resources/Assets.xcassets/AppIcon.appiconset
 import CoreGraphics
 import Foundation
 import ImageIO

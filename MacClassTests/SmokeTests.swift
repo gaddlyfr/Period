@@ -1,5 +1,5 @@
 import XCTest
-@testable import Dzwonek
+@testable import MacClass
 
 final class SmokeTests: XCTestCase {
     func testWeekStartIsMonday() {

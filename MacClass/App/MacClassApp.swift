@@ -1,7 +1,7 @@
 import SwiftUI
 
 @main
-struct DzwonekApp: App {
+struct MacClassApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @State private var model = AppModel()
 
@@ -42,7 +42,7 @@ struct MenuBarLabel: View {
                 Text(title).monospacedDigit()
             }
         }
-        .accessibilityLabel(Text(title.isEmpty ? "Dzwonek" : title))
+        .accessibilityLabel(Text(title.isEmpty ? "MacClass" : title))
     }
 
     private var symbol: String {

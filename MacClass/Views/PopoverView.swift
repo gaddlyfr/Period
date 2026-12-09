@@ -44,7 +44,7 @@ struct PopoverView: View {
             Image(systemName: "bell.fill")
                 .font(.title2.weight(.semibold))
                 .foregroundStyle(Theme.accentGradient)
-            Text("Dzwonek")
+            Text("MacClass")
                 .font(.title3.weight(.bold))
                 .foregroundStyle(Theme.Colors.textPrimary)
             if model.mode == .demo {

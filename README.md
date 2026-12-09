@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="docs/logo.png" width="160" alt="Logo Dzwonek">
+  <img src="docs/logo.png" width="160" alt="Logo MacClass">
 </p>
 
-<h1 align="center">Dzwonek</h1>
+<h1 align="center">MacClass</h1>
 
 <p align="center">
   Plan lekcji i zastępstwa z Librusa w pasku menu macOS — w czarno-fioletowym stylu.<br>
@@ -27,11 +27,11 @@
 ## Prywatność i bezpieczeństwo
 
 - Hasło jest zapisywane wyłącznie w **Pęku kluczy macOS** i wysyłane tylko do `api.librus.pl` przy logowaniu.
-- Pobrany plan leży w `~/Library/Application Support/Dzwonek/timetable.json` z prawami tylko dla Ciebie (600).
+- Pobrany plan leży w `~/Library/Application Support/MacClass/timetable.json` z prawami tylko dla Ciebie (600).
 - Bez telemetrii. Aplikacja łączy się wyłącznie z serwerami Librusa.
 - „Wyloguj” w ustawieniach usuwa hasło, sesję i zapisany plan.
 
-> ⚠️ Dzwonek **nie jest powiązany z Librusem**. Korzysta z nieoficjalnego API Librus Synergia (to samo logowanie co w przeglądarce). Jeśli Librus zmieni sposób logowania, aplikacja może chwilowo przestać pobierać plan. Ostatnio pobrany plan zostaje wtedy dostępny.
+> ⚠️ MacClass **nie jest powiązany z Librusem**. Korzysta z nieoficjalnego API Librus Synergia (to samo logowanie co w przeglądarce). Jeśli Librus zmieni sposób logowania, aplikacja może chwilowo przestać pobierać plan. Ostatnio pobrany plan zostaje wtedy dostępny.
 
 ## Instalacja
 
@@ -40,8 +40,8 @@
 Wymaga **Xcode** (z App Store) i [Homebrew](https://brew.sh) (skrypt sam doinstaluje XcodeGen).
 
 ```bash
-git clone https://github.com/gaddlyfr/Dzwonek.git
-cd Dzwonek
+git clone https://github.com/gaddlyfr/MacClass.git
+cd MacClass
 ./scripts/install.sh
 ```
 
@@ -49,10 +49,10 @@ Skrypt zbuduje aplikację (universal: Apple Silicon + Intel), zainstaluje ją w 
 
 ### Sposób 2: gotowa aplikacja z Releases
 
-1. Pobierz `Dzwonek-<wersja>.zip` z [**Releases**](https://github.com/gaddlyfr/Dzwonek/releases/latest), rozpakuj i przeciągnij `Dzwonek.app` do **Aplikacji**.
+1. Pobierz `MacClass-<wersja>.zip` z [**Releases**](https://github.com/gaddlyfr/MacClass/releases/latest), rozpakuj i przeciągnij `MacClass.app` do **Aplikacji**.
 2. Aplikacja nie jest notaryzowana przez Apple, więc przy pierwszym uruchomieniu macOS ją zablokuje. Otwórz **Ustawienia systemowe → Prywatność i ochrona**, przewiń do sekcji **Ochrona** i kliknij **„Otwórz mimo to”**. Albo w Terminalu:
    ```bash
-   xattr -dr com.apple.quarantine /Applications/Dzwonek.app
+   xattr -dr com.apple.quarantine /Applications/MacClass.app
    ```
 
 ### Sposób 3: ręczne budowanie
@@ -60,11 +60,11 @@ Skrypt zbuduje aplikację (universal: Apple Silicon + Intel), zainstaluje ją w 
 ```bash
 brew install xcodegen
 xcodegen generate
-xcodebuild -scheme Dzwonek -configuration Debug build
-open build/Debug/Dzwonek.app
+xcodebuild -scheme MacClass -configuration Debug build
+open build/Debug/MacClass.app
 ```
 
-Testy: `xcodebuild -scheme Dzwonek test` albo `./scripts/check.sh`.
+Testy: `xcodebuild -scheme MacClass test` albo `./scripts/check.sh`.
 
 ## Pierwsze uruchomienie
 
@@ -90,23 +90,23 @@ Logowanie odtwarza przepływ z przeglądarki (stan na 2026 r., na podstawie proj
 3. przekierowania aż do ciasteczka sesji `oauth_token` na `synergia.librus.pl`
 4. dane z `synergia.librus.pl/gateway/api/2.0/`: `Timetables?weekStart=…`, `Subjects`, `Users`, `Classrooms`, `VirtualClasses`
 
-Sesja wygasa po ok. 10 min bezczynności. Dzwonek odnawia ją przez `/refreshToken`, a jeśli to nie zadziała, loguje się ponownie hasłem z Pęku kluczy.
+Sesja wygasa po ok. 10 min bezczynności. MacClass odnawia ją przez `/refreshToken`, a jeśli to nie zadziała, loguje się ponownie hasłem z Pęku kluczy.
 
-Cały przepływ, w tym wygaśnięcie sesji, złe hasło i brak planu, jest przetestowany na atrapie serwera (`DzwonekTests/LibrusClientFlowTests.swift`).
+Cały przepływ, w tym wygaśnięcie sesji, złe hasło i brak planu, jest przetestowany na atrapie serwera (`MacClassTests/LibrusClientFlowTests.swift`).
 
 ## Struktura
 
 ```
-Dzwonek/
+MacClass/
 ├── project.yml
-├── Dzwonek/
-│   ├── App/          DzwonekApp (pasek menu), AppModel
+├── MacClass/
+│   ├── App/          MacClassApp (pasek menu), AppModel
 │   ├── Librus/       LibrusClient (logowanie, sesja, bramka), TimetableParser
 │   ├── Models/       Lesson, kalendarz szkolny
 │   ├── Schedule/     ScheduleEngine (co teraz), ChangeDetector, plan demo
 │   ├── Services/     Pęk kluczy, pamięć podręczna planu, powiadomienia
 │   ├── Views/        okienko z planem, logowanie, ustawienia, motyw
 │   └── Resources/
-├── DzwonekTests/     testy + przykładowe odpowiedzi Librusa (Fixtures)
+├── MacClassTests/     testy + przykładowe odpowiedzi Librusa (Fixtures)
 └── scripts/          install.sh, check.sh, generate_icon.swift
 ```

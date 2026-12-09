@@ -50,6 +50,8 @@ final class AppModel {
     }
 
     init(keychain: KeychainStore = KeychainStore(), cache: TimetableCache = TimetableCache(), defaults: UserDefaults = .standard) {
+        // Dane sprzed zmiany nazwy aplikacji — tylko w prawdziwej aplikacji, przed odczytem ustawień.
+        if defaults === UserDefaults.standard && !Self.isRunningTests { LegacyMigration.runAll() }
         self.keychain = keychain
         self.cache = cache
         self.defaults = defaults
@@ -141,16 +143,16 @@ final class AppModel {
         }
     }
 
-    /// Zapisuje ślad logowania (bez haseł i wartości ciasteczek) w pamięci i w ~/Library/Logs/Dzwonek/login.log.
+    /// Zapisuje ślad logowania (bez haseł i wartości ciasteczek) w pamięci i w ~/Library/Logs/MacClass/login.log.
     private func recordDiagnostics(from client: LibrusClient, error: Error) async {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
         let report = [
-            "Dzwonek \(version), macOS \(ProcessInfo.processInfo.operatingSystemVersionString)",
+            "MacClass \(version), macOS \(ProcessInfo.processInfo.operatingSystemVersionString)",
             "Błąd: \(error.localizedDescription)",
             await client.diagnostics(),
         ].joined(separator: "\n")
         lastDiagnostics = report
-        let logs = FileManager.default.homeDirectoryForCurrentUser.appending(path: "Library/Logs/Dzwonek")
+        let logs = FileManager.default.homeDirectoryForCurrentUser.appending(path: "Library/Logs/MacClass")
         try? FileManager.default.createDirectory(at: logs, withIntermediateDirectories: true)
         try? (report + "\n").write(to: logs.appending(path: "login.log"), atomically: true, encoding: .utf8)
     }

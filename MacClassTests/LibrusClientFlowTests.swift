@@ -1,5 +1,5 @@
 import XCTest
-@testable import Dzwonek
+@testable import MacClass
 
 /// Atrapa serwera Librusa (URLProtocol). Odpowiedzi wg przepływu z 2026 r.
 final class FakeLibrus: URLProtocol {
@@ -198,7 +198,7 @@ final class LibrusClientFlowTests: XCTestCase {
     private let nextMonday = SchoolCalendar.date(fromDayKey: "2026-12-14")!
 
     override func setUp() {
-        storage = HTTPCookieStorage.sharedCookieStorage(forGroupContainerIdentifier: "dzwonek-tests-\(UUID().uuidString)")
+        storage = HTTPCookieStorage.sharedCookieStorage(forGroupContainerIdentifier: "macclass-tests-\(UUID().uuidString)")
         storage.cookies?.forEach { storage.deleteCookie($0) }
         FakeLibrus.storage = storage
         FakeLibrus.log = []

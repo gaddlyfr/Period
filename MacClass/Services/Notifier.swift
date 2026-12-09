@@ -5,7 +5,7 @@ import UserNotifications
 @MainActor
 final class Notifier {
     private let center = UNUserNotificationCenter.current()
-    private static let reminderPrefix = "dzwonek.reminder."
+    private static let reminderPrefix = "macclass.reminder."
 
     func requestAuthorization() async -> Bool {
         (try? await center.requestAuthorization(options: [.alert, .sound])) ?? false
@@ -18,7 +18,7 @@ final class Notifier {
             content.title = title
             content.body = body
             content.sound = .default
-            center.add(UNNotificationRequest(identifier: "dzwonek.change.\(lesson.id)", content: content, trigger: nil))
+            center.add(UNNotificationRequest(identifier: "macclass.change.\(lesson.id)", content: content, trigger: nil))
         }
     }
 
