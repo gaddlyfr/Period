@@ -7,6 +7,7 @@ struct PopoverView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.m) {
             header
+            UpdateBanner(checker: model.updates)
             if model.mode == .needsLogin {
                 LoginView()
             } else {

@@ -32,6 +32,7 @@ final class AppModel {
     /// Ostatnio używany login (bez hasła) — podpowiedź w formularzu.
     private(set) var savedLogin: String?
     var launchAtLogin = SMAppService.mainApp.status == .enabled
+    let updates = UpdateChecker(repository: "MacClass")
 
     @ObservationIgnored private let keychain: KeychainStore
     @ObservationIgnored private let sessionCredentials = CredentialsBox()
@@ -73,6 +74,7 @@ final class AppModel {
             mode = .demo
         }
         guard !Self.isRunningTests else { return }
+        updates.startAutomaticChecks()
         startTimers()
         Task { await refresh() }
     }

@@ -75,6 +75,12 @@ struct SettingsView: View {
             }
             .card()
 
+            VStack(alignment: .leading, spacing: Theme.Spacing.m) {
+                Label("Aktualizacje", systemImage: "arrow.down.circle").font(.headline)
+                UpdateSettingsSection(checker: model.updates)
+            }
+            .card()
+
             Text("MacClass nie jest powiązany z Librusem ani Synergią. Korzysta z nieoficjalnego API, bez telemetrii; dane trafiają tylko do serwerów Librusa.")
                 .font(.caption)
                 .foregroundStyle(Theme.Colors.textSecondary)
