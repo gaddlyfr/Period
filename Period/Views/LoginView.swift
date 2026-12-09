@@ -28,7 +28,7 @@ struct LoginView: View {
             ))
             .toggleStyle(.checkbox)
             .font(.callout)
-            .help(Text("Hasło trafi do Pęku kluczy macOS. Po wyłączeniu trzeba je podać po każdym uruchomieniu MacClass."))
+            .help(Text("Hasło trafi do Pęku kluczy macOS. Po wyłączeniu trzeba je podać po każdym uruchomieniu Period."))
 
             if let error = model.errorMessage {
                 Label(error, systemImage: "exclamationmark.triangle.fill")
@@ -64,7 +64,7 @@ struct LoginView: View {
                     .font(.callout)
             }
 
-            Label("Hasło trafia wyłącznie do Librusa i do Pęku kluczy na tym Macu. MacClass korzysta z nieoficjalnego API Librusa — jeśli Librus coś zmieni, logowanie może chwilowo przestać działać.", systemImage: "lock.shield")
+            Label("Hasło trafia wyłącznie do Librusa i do Pęku kluczy na tym Macu. Period korzysta z nieoficjalnego API Librusa — jeśli Librus coś zmieni, logowanie może chwilowo przestać działać.", systemImage: "lock.shield")
                 .font(.caption)
                 .foregroundStyle(Theme.Colors.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)

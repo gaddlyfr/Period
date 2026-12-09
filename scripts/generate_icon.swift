@@ -1,6 +1,6 @@
 #!/usr/bin/env swift
-// Generuje ikonę aplikacji MacClass (czarne tło, fioletowy macclass z iskrami).
-// Użycie: swift scripts/generate_icon.swift MacClass/Resources/Assets.xcassets/AppIcon.appiconset
+// Generuje ikonę aplikacji Period (czarne tło, fioletowy period z iskrami).
+// Użycie: swift scripts/generate_icon.swift Period/Resources/Assets.xcassets/AppIcon.appiconset
 import CoreGraphics
 import Foundation
 import ImageIO

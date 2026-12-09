@@ -13,7 +13,7 @@ struct TimetableCache {
     static var defaultDirectory: URL {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? FileManager.default.homeDirectoryForCurrentUser.appending(path: "Library/Application Support")
-        return base.appending(path: "MacClass", directoryHint: .isDirectory)
+        return base.appending(path: "Period", directoryHint: .isDirectory)
     }
 
     init(directory: URL = TimetableCache.defaultDirectory) {

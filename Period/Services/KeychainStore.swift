@@ -5,7 +5,7 @@ import Security
 struct KeychainStore: Sendable {
     let service: String
 
-    init(service: String = "com.local.macclass.librus") {
+    init(service: String = "com.local.period.librus") {
         self.service = service
     }
 
@@ -27,7 +27,7 @@ struct KeychainStore: Sendable {
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
             kSecAttrAccount as String: credentials.login,
-            kSecAttrLabel as String: "MacClass — Librus",
+            kSecAttrLabel as String: "Period — Librus",
             kSecValueData as String: Data(credentials.password.utf8),
             kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlock,
         ]

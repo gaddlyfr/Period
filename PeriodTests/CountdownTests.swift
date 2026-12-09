@@ -1,5 +1,5 @@
 import XCTest
-@testable import MacClass
+@testable import Period
 
 final class CountdownTests: XCTestCase {
     private let calendar = SchoolCalendar.calendar

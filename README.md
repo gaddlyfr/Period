@@ -1,13 +1,15 @@
 <p align="center">
-  <img src="docs/logo.png" width="160" alt="Logo MacClass">
+  <img src="docs/logo.png" width="160" alt="Logo Period">
 </p>
 
-<h1 align="center">MacClass</h1>
+<h1 align="center">Period</h1>
 
 <p align="center">
   Plan lekcji i zastępstwa z Librusa w pasku menu macOS.<br>
   macOS 14+ · Apple Silicon i Intel
 </p>
+
+> Dawniej **MacClass** (a jeszcze wcześniej **Dzwonek**). Po instalacji Period przenosi ustawienia, zapisany plan i logowanie automatycznie — macOS może raz zapytać o dostęp do starego wpisu w Pęku kluczy. Starą aplikację możesz potem usunąć.
 
 ---
 
@@ -30,11 +32,11 @@
 ## Prywatność i bezpieczeństwo
 
 - Hasło jest zapisywane wyłącznie w **Pęku kluczy macOS** i wysyłane tylko do `api.librus.pl` przy logowaniu.
-- Pobrany plan leży w `~/Library/Application Support/MacClass/timetable.json` z prawami tylko dla Ciebie (600).
+- Pobrany plan leży w `~/Library/Application Support/Period/timetable.json` z prawami tylko dla Ciebie (600).
 - Bez telemetrii. Aplikacja łączy się wyłącznie z serwerami Librusa i z GitHubem (raz dziennie sprawdza, czy jest nowa wersja — można wyłączyć).
 - „Wyloguj” w ustawieniach usuwa hasło, sesję i zapisany plan.
 
-> ⚠️ MacClass **nie jest powiązany z Librusem**. Korzysta z nieoficjalnego API Librus Synergia (to samo logowanie co w przeglądarce). Jeśli Librus zmieni sposób logowania, aplikacja może chwilowo przestać pobierać plan. Ostatnio pobrany plan zostaje wtedy dostępny.
+> ⚠️ Period **nie jest powiązany z Librusem**. Korzysta z nieoficjalnego API Librus Synergia (to samo logowanie co w przeglądarce). Jeśli Librus zmieni sposób logowania, aplikacja może chwilowo przestać pobierać plan. Ostatnio pobrany plan zostaje wtedy dostępny.
 
 ## Instalacja
 
@@ -43,8 +45,8 @@
 Wymaga **Xcode** (z App Store) i [Homebrew](https://brew.sh) (skrypt sam doinstaluje XcodeGen).
 
 ```bash
-git clone https://github.com/gaddlyfr/MacClass.git
-cd MacClass
+git clone https://github.com/gaddlyfr/Period.git
+cd Period
 ./scripts/install.sh
 ```
 
@@ -52,10 +54,10 @@ Skrypt zbuduje aplikację (universal: Apple Silicon + Intel), zainstaluje ją w 
 
 ### Sposób 2: gotowa aplikacja z Releases
 
-1. Pobierz `MacClass-<wersja>.zip` z [**Releases**](https://github.com/gaddlyfr/MacClass/releases/latest), rozpakuj i przeciągnij `MacClass.app` do **Aplikacji**.
+1. Pobierz `Period-<wersja>.zip` z [**Releases**](https://github.com/gaddlyfr/Period/releases/latest), rozpakuj i przeciągnij `Period.app` do **Aplikacji**.
 2. Aplikacja nie jest notaryzowana przez Apple, więc przy pierwszym uruchomieniu macOS ją zablokuje. Otwórz **Ustawienia systemowe → Prywatność i ochrona**, przewiń do sekcji **Ochrona** i kliknij **„Otwórz mimo to”**. Albo w Terminalu:
    ```bash
-   xattr -dr com.apple.quarantine /Applications/MacClass.app
+   xattr -dr com.apple.quarantine /Applications/Period.app
    ```
 
 ### Sposób 3: ręczne budowanie
@@ -63,11 +65,11 @@ Skrypt zbuduje aplikację (universal: Apple Silicon + Intel), zainstaluje ją w 
 ```bash
 brew install xcodegen
 xcodegen generate
-xcodebuild -scheme MacClass -configuration Debug build
-open build/Debug/MacClass.app
+xcodebuild -scheme Period -configuration Debug build
+open build/Debug/Period.app
 ```
 
-Testy: `xcodebuild -scheme MacClass test` albo `./scripts/check.sh`.
+Testy: `xcodebuild -scheme Period test` albo `./scripts/check.sh`.
 
 ## Pierwsze uruchomienie
 
@@ -79,7 +81,7 @@ Testy: `xcodebuild -scheme MacClass test` albo `./scripts/check.sh`.
 ## Rozwiązywanie problemów
 
 - **„Librus odrzucił login lub hasło”** — sprawdź dane, logując się na [synergia.librus.pl](https://synergia.librus.pl). Login do Synergii to zwykle numer z literą `u` (uczeń) albo bez niej (rodzic).
-- **„Librus prosi o weryfikację captcha”** — zaloguj się raz w przeglądarce na synergia.librus.pl i spróbuj ponownie w MacClass.
+- **„Librus prosi o weryfikację captcha”** — zaloguj się raz w przeglądarce na synergia.librus.pl i spróbuj ponownie w Period.
 - **„Szkoła nie opublikowała jeszcze planu”** — szkoła nie udostępniła planu w Librusie (np. w wakacje).
 - **„Nie udało się zalogować… brak ciasteczka sesji”** — Librus mógł zmienić sposób logowania. Zgłoś problem w zakładce Issues.
 - **Błąd `resource fork, Finder information…` przy budowaniu** — projekt leży w folderze iCloud (Biurko, Dokumenty). Użyj `./scripts/install.sh` albo sklonuj projekt poza iCloud, np. do `~/Developer`.
@@ -93,24 +95,24 @@ Logowanie odtwarza przepływ z przeglądarki (stan na 2026 r., na podstawie proj
 3. przekierowania aż do ciasteczka sesji `oauth_token` na `synergia.librus.pl`
 4. dane z `synergia.librus.pl/gateway/api/2.0/`: `Timetables?weekStart=…`, `Subjects`, `Users`, `Classrooms`, `VirtualClasses`
 
-Sesja wygasa po ok. 10 min bezczynności. MacClass odnawia ją przez `/refreshToken`, a jeśli to nie zadziała, loguje się ponownie hasłem z Pęku kluczy.
+Sesja wygasa po ok. 10 min bezczynności. Period odnawia ją przez `/refreshToken`, a jeśli to nie zadziała, loguje się ponownie hasłem z Pęku kluczy.
 
-Cały przepływ, w tym wygaśnięcie sesji, złe hasło i brak planu, jest przetestowany na atrapie serwera (`MacClassTests/LibrusClientFlowTests.swift`).
+Cały przepływ, w tym wygaśnięcie sesji, złe hasło i brak planu, jest przetestowany na atrapie serwera (`PeriodTests/LibrusClientFlowTests.swift`).
 
 ## Struktura
 
 ```
-MacClass/
+Period/
 ├── project.yml
-├── MacClass/
-│   ├── App/          MacClassApp (pasek menu), AppModel
+├── Period/
+│   ├── App/          PeriodApp (pasek menu), AppModel
 │   ├── Librus/       LibrusClient (logowanie, sesja, bramka), TimetableParser
 │   ├── Models/       Lesson, kalendarz szkolny
 │   ├── Schedule/     ScheduleEngine (co teraz), ChangeDetector, plan demo
 │   ├── Services/     Pęk kluczy, pamięć podręczna planu, powiadomienia
 │   ├── Views/        okienko z planem, logowanie, ustawienia, motyw
 │   └── Resources/
-├── MacClassTests/     testy + przykładowe odpowiedzi Librusa (Fixtures)
+├── PeriodTests/     testy + przykładowe odpowiedzi Librusa (Fixtures)
 └── scripts/          install.sh, check.sh, generate_icon.swift
 ```
 

@@ -311,42 +311,42 @@
         }
       }
     },
-    "Hasło jest w Pęku kluczy — MacClass zaloguje się sam po każdym uruchomieniu.": {
+    "Hasło jest w Pęku kluczy — Period zaloguje się sam po każdym uruchomieniu.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your password is in the Keychain — MacClass signs in by itself every time it starts."
+            "value": "Your password is in the Keychain — Period signs in by itself every time it starts."
           }
         }
       }
     },
-    "Hasło nie jest zapisane — po zamknięciu MacClass trzeba będzie zalogować się ponownie.": {
+    "Hasło nie jest zapisane — po zamknięciu Period trzeba będzie zalogować się ponownie.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your password isn't saved — you'll need to sign in again after quitting MacClass."
+            "value": "Your password isn't saved — you'll need to sign in again after quitting Period."
           }
         }
       }
     },
-    "Hasło trafi do Pęku kluczy macOS. Po wyłączeniu trzeba je podać po każdym uruchomieniu MacClass.": {
+    "Hasło trafi do Pęku kluczy macOS. Po wyłączeniu trzeba je podać po każdym uruchomieniu Period.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your password goes to the macOS Keychain. If turned off, you'll have to enter it every time MacClass starts."
+            "value": "Your password goes to the macOS Keychain. If turned off, you'll have to enter it every time Period starts."
           }
         }
       }
     },
-    "Hasło trafia wyłącznie do Librusa i do Pęku kluczy na tym Macu. MacClass korzysta z nieoficjalnego API Librusa — jeśli Librus coś zmieni, logowanie może chwilowo przestać działać.": {
+    "Hasło trafia wyłącznie do Librusa i do Pęku kluczy na tym Macu. Period korzysta z nieoficjalnego API Librusa — jeśli Librus coś zmieni, logowanie może chwilowo przestać działać.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your password only goes to Librus and to the Keychain on this Mac. MacClass uses Librus's unofficial API — if Librus changes something, signing in may stop working for a while."
+            "value": "Your password only goes to Librus and to the Keychain on this Mac. Period uses Librus's unofficial API — if Librus changes something, signing in may stop working for a while."
           }
         }
       }
@@ -471,26 +471,6 @@
         }
       }
     },
-    "MacClass": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "MacClass"
-          }
-        }
-      }
-    },
-    "MacClass nie jest powiązany z Librusem ani Synergią. Korzysta z nieoficjalnego API, bez telemetrii. Dane logowania i plan trafiają tylko do serwerów Librusa; poza tym aplikacja łączy się wyłącznie z GitHubem, żeby sprawdzić aktualizacje (można wyłączyć).": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "MacClass isn't affiliated with Librus or Synergia. It uses an unofficial API, with no telemetry. Your sign-in details and timetable only go to Librus's servers; apart from that the app only contacts GitHub to check for updates (can be turned off)."
-          }
-        }
-      }
-    },
     "Masz najnowszą wersję (%@).": {
       "localizations": {
         "en": {
@@ -597,6 +577,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Menu bar & notifications"
+          }
+        }
+      }
+    },
+    "Period": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Period"
+          }
+        }
+      }
+    },
+    "Period nie jest powiązany z Librusem ani Synergią. Korzysta z nieoficjalnego API, bez telemetrii. Dane logowania i plan trafiają tylko do serwerów Librusa; poza tym aplikacja łączy się wyłącznie z GitHubem, żeby sprawdzić aktualizacje (można wyłączyć).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Period isn't affiliated with Librus or Synergia. It uses an unofficial API, with no telemetry. Your sign-in details and timetable only go to Librus's servers; apart from that the app only contacts GitHub to check for updates (can be turned off)."
           }
         }
       }
@@ -861,12 +861,12 @@
         }
       }
     },
-    "Uruchamiaj MacClass po zalogowaniu": {
+    "Uruchamiaj Period po zalogowaniu": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Open MacClass at login"
+            "value": "Open Period at login"
           }
         }
       }

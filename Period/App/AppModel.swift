@@ -36,7 +36,7 @@ final class AppModel {
     /// Ostatnio używany login (bez hasła) — podpowiedź w formularzu.
     private(set) var savedLogin: String?
     var launchAtLogin = SMAppService.mainApp.status == .enabled
-    let updates = UpdateChecker(repository: "MacClass")
+    let updates = UpdateChecker(repository: "Period")
 
     @ObservationIgnored private let keychain: KeychainStore
     @ObservationIgnored private let sessionCredentials = CredentialsBox()
@@ -155,16 +155,16 @@ final class AppModel {
         }
     }
 
-    /// Zapisuje ślad logowania (bez haseł i wartości ciasteczek) w pamięci i w ~/Library/Logs/MacClass/login.log.
+    /// Zapisuje ślad logowania (bez haseł i wartości ciasteczek) w pamięci i w ~/Library/Logs/Period/login.log.
     private func recordDiagnostics(from client: LibrusClient, error: Error) async {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
         let report = [
-            "MacClass \(version), macOS \(ProcessInfo.processInfo.operatingSystemVersionString)",
+            "Period \(version), macOS \(ProcessInfo.processInfo.operatingSystemVersionString)",
             "Błąd: \(error.localizedDescription)",
             await client.diagnostics(),
         ].joined(separator: "\n")
         lastDiagnostics = report
-        let logs = FileManager.default.homeDirectoryForCurrentUser.appending(path: "Library/Logs/MacClass")
+        let logs = FileManager.default.homeDirectoryForCurrentUser.appending(path: "Library/Logs/Period")
         try? FileManager.default.createDirectory(at: logs, withIntermediateDirectories: true)
         try? (report + "\n").write(to: logs.appending(path: "login.log"), atomically: true, encoding: .utf8)
     }

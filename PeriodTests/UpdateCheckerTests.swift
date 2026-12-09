@@ -1,5 +1,5 @@
 import XCTest
-@testable import MacClass
+@testable import Period
 
 final class UpdateCheckerTests: XCTestCase {
     func testVersionComparison() {

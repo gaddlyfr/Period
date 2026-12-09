@@ -1,9 +1,9 @@
 import XCTest
-@testable import MacClass
+@testable import Period
 
 final class LegacyMigrationTests: XCTestCase {
     func testDefaultsAreCopiedOnceWithoutOverwriting() throws {
-        let oldSuite = "MacClassOld-\(UUID().uuidString)", newSuite = "MacClassNew-\(UUID().uuidString)"
+        let oldSuite = "PeriodOld-\(UUID().uuidString)", newSuite = "PeriodNew-\(UUID().uuidString)"
         let old = try XCTUnwrap(UserDefaults(suiteName: oldSuite)), new = try XCTUnwrap(UserDefaults(suiteName: newSuite))
         defer { old.removePersistentDomain(forName: oldSuite); new.removePersistentDomain(forName: newSuite) }
         old.set(5, forKey: "reminderMinutes")
@@ -34,9 +34,9 @@ final class LegacyMigrationTests: XCTestCase {
     }
 
     func testDirectoryMovedOnlyWhenNewMissing() throws {
-        let base = FileManager.default.temporaryDirectory.appending(path: "MacClassMigration-\(UUID().uuidString)")
+        let base = FileManager.default.temporaryDirectory.appending(path: "PeriodMigration-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: base) }
-        let old = base.appending(path: "Dzwonek"), new = base.appending(path: "MacClass")
+        let old = base.appending(path: "Dzwonek"), new = base.appending(path: "Period")
         try FileManager.default.createDirectory(at: old, withIntermediateDirectories: true)
         try Data("plan".utf8).write(to: old.appending(path: "timetable.json"))
 
@@ -49,6 +49,13 @@ final class LegacyMigrationTests: XCTestCase {
     func testOldIdentifiersPointToDzwonek() {
         XCTAssertEqual(LegacyMigration.oldBundleID, "com.local.dzwonek")
         XCTAssertEqual(LegacyMigration.oldKeychainService, "com.local.dzwonek.librus")
-        XCTAssertEqual(KeychainStore().service, "com.local.macclass.librus")
+        XCTAssertEqual(KeychainStore().service, "com.local.period.librus")
+    }
+
+    func testPreviousNamesNewestFirst() {
+        XCTAssertEqual(LegacyMigration.previousApps.map(\.bundleID), ["com.local.macclass", "com.local.dzwonek"])
+        XCTAssertEqual(LegacyMigration.previousApps.map(\.keychainService), ["com.local.macclass.librus", "com.local.dzwonek.librus"])
+        XCTAssertEqual(LegacyMigration.previousApps.map(\.directoryName), ["MacClass", "Dzwonek"])
+        XCTAssertEqual(Bundle.main.bundleIdentifier, "com.local.period")
     }
 }

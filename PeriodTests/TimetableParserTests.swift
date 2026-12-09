@@ -1,5 +1,5 @@
 import XCTest
-@testable import MacClass
+@testable import Period
 
 final class TimetableParserTests: XCTestCase {
     private func fixture(_ name: String) throws -> Data {

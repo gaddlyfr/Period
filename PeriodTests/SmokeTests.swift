@@ -1,5 +1,5 @@
 import XCTest
-@testable import MacClass
+@testable import Period
 
 final class SmokeTests: XCTestCase {
     func testWeekStartIsMonday() {

@@ -1,12 +1,26 @@
 import Foundation
 
-/// Jednorazowe przeniesienie danych z czasów, gdy aplikacja nazywała się „Dzwonek” (com.local.dzwonek).
+/// Jednorazowe przeniesienie danych z poprzednich nazw aplikacji:
+/// „MacClass” (com.local.macclass, do 1.2.1) i „Dzwonek” (com.local.dzwonek, do 1.0.0).
 enum LegacyMigration {
+    struct PreviousApp {
+        let bundleID: String
+        let keychainService: String
+        let directoryName: String
+        let flagKey: String
+    }
+
+    /// Poprzednie wersje — od najnowszej (jej dane mają pierwszeństwo).
+    static let previousApps = [
+        PreviousApp(bundleID: "com.local.macclass", keychainService: "com.local.macclass.librus",
+                    directoryName: "MacClass", flagKey: "migratedFromMacClass"),
+        PreviousApp(bundleID: "com.local.dzwonek", keychainService: "com.local.dzwonek.librus",
+                    directoryName: "Dzwonek", flagKey: "migratedFromDzwonek"),
+    ]
     static let oldBundleID = "com.local.dzwonek"
     static let oldKeychainService = "com.local.dzwonek.librus"
-    static let oldDirectoryName = "Dzwonek"
-    static let flagKey = "migratedFromDzwonek"
-    static let defaultsKeys = ["notifyChanges", "reminderMinutes", "showCountdown", "rememberPassword", "lastLogin", "demoMode"]
+    static let defaultsKeys = ["notifyChanges", "reminderMinutes", "showCountdown", "showCountdowns", "rememberPassword",
+                               "lastLogin", "demoMode", "winterBreakStart", "checkForUpdates", "popoverTab"]
 
     /// Kopiuje wybrane klucze ze starej domeny UserDefaults (tylko te, których nie ma w nowej). Uruchamia się raz.
     @discardableResult
@@ -48,10 +62,14 @@ enum LegacyMigration {
 
     /// Wszystkie migracje dla prawdziwej aplikacji (nie w testach).
     static func runAll() {
-        migrateDefaults(from: UserDefaults(suiteName: oldBundleID), to: .standard, keys: defaultsKeys, flag: flagKey)
         let support = TimetableCache.defaultDirectory
-        migrateDirectory(from: support.deletingLastPathComponent().appending(path: oldDirectoryName), to: support)
-        // Na końcu: odczyt starego hasła może wymagać zgody w oknie Pęku kluczy.
-        migrateKeychain(from: KeychainStore(service: oldKeychainService), to: KeychainStore())
+        for app in previousApps {
+            migrateDefaults(from: UserDefaults(suiteName: app.bundleID), to: .standard, keys: defaultsKeys, flag: app.flagKey)
+            migrateDirectory(from: support.deletingLastPathComponent().appending(path: app.directoryName), to: support)
+        }
+        // Na końcu: odczyt starego hasła może wymagać zgody w oknie Pęku kluczy (bierzemy pierwsze znalezione).
+        for app in previousApps where migrateKeychain(from: KeychainStore(service: app.keychainService), to: KeychainStore()) {
+            break
+        }
     }
 }

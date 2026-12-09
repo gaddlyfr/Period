@@ -12,7 +12,7 @@ struct SettingsView: View {
                     .font(.largeTitle.weight(.semibold))
                     .foregroundStyle(Theme.accentGradient)
                 VStack(alignment: .leading) {
-                    Text("MacClass").font(.largeTitle.weight(.bold)).foregroundStyle(Theme.Colors.textPrimary)
+                    Text("Period").font(.largeTitle.weight(.bold)).foregroundStyle(Theme.Colors.textPrimary)
                     Text("Plan lekcji i zastępstwa z Librusa w pasku menu").foregroundStyle(Theme.Colors.textSecondary)
                 }
             }
@@ -41,8 +41,8 @@ struct SettingsView: View {
                     ))
                     Label(
                         model.isPasswordStored
-                            ? "Hasło jest w Pęku kluczy — MacClass zaloguje się sam po każdym uruchomieniu."
-                            : "Hasło nie jest zapisane — po zamknięciu MacClass trzeba będzie zalogować się ponownie.",
+                            ? "Hasło jest w Pęku kluczy — Period zaloguje się sam po każdym uruchomieniu."
+                            : "Hasło nie jest zapisane — po zamknięciu Period trzeba będzie zalogować się ponownie.",
                         systemImage: model.isPasswordStored ? "key.fill" : "key.slash"
                     )
                     .font(.caption)
@@ -82,7 +82,7 @@ struct SettingsView: View {
                 Text("Termin ferii zależy od województwa — sprawdź go na stronie kuratorium lub szkoły.")
                     .font(.caption)
                     .foregroundStyle(Theme.Colors.textSecondary)
-                Toggle("Uruchamiaj MacClass po zalogowaniu", isOn: Binding(
+                Toggle("Uruchamiaj Period po zalogowaniu", isOn: Binding(
                     get: { model.launchAtLogin },
                     set: { model.setLaunchAtLogin($0) }
                 ))
@@ -98,7 +98,7 @@ struct SettingsView: View {
             }
             .card()
 
-            Text("MacClass nie jest powiązany z Librusem ani Synergią. Korzysta z nieoficjalnego API, bez telemetrii. Dane logowania i plan trafiają tylko do serwerów Librusa; poza tym aplikacja łączy się wyłącznie z GitHubem, żeby sprawdzić aktualizacje (można wyłączyć).")
+            Text("Period nie jest powiązany z Librusem ani Synergią. Korzysta z nieoficjalnego API, bez telemetrii. Dane logowania i plan trafiają tylko do serwerów Librusa; poza tym aplikacja łączy się wyłącznie z GitHubem, żeby sprawdzić aktualizacje (można wyłączyć).")
                 .font(.caption)
                 .foregroundStyle(Theme.Colors.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
