@@ -42,7 +42,7 @@ struct SettingsView: View {
                     Label(
                         model.isPasswordStored
                             ? "Hasło jest w Pęku kluczy — MacClass zaloguje się sam po każdym uruchomieniu."
-                            : "Hasło nie jest zapisane — po zamknięciu Dzwonka trzeba będzie zalogować się ponownie.",
+                            : "Hasło nie jest zapisane — po zamknięciu MacClass trzeba będzie zalogować się ponownie.",
                         systemImage: model.isPasswordStored ? "key.fill" : "key.slash"
                     )
                     .font(.caption)
@@ -98,7 +98,7 @@ struct SettingsView: View {
             }
             .card()
 
-            Text("MacClass nie jest powiązany z Librusem ani Synergią. Korzysta z nieoficjalnego API, bez telemetrii; dane trafiają tylko do serwerów Librusa.")
+            Text("MacClass nie jest powiązany z Librusem ani Synergią. Korzysta z nieoficjalnego API, bez telemetrii. Dane logowania i plan trafiają tylko do serwerów Librusa; poza tym aplikacja łączy się wyłącznie z GitHubem, żeby sprawdzić aktualizacje (można wyłączyć).")
                 .font(.caption)
                 .foregroundStyle(Theme.Colors.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)

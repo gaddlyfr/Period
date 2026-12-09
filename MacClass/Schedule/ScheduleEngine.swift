@@ -93,16 +93,16 @@ enum ChangeDetector {
         let place = lesson.classroom.map { ", " + String(localized: "sala \($0)") } ?? ""
         switch lesson.status {
         case .canceled:
-            return (String(localized: "Odwołana lekcja"), "\(day), \(lesson.lessonNo). lekcja: \(lesson.subject)")
+            return (String(localized: "Odwołana lekcja"), String(localized: "\(day), \(lesson.lessonNo). lekcja: \(lesson.subject)"))
         case let .substitution(originalSubject, originalTeacher):
-            var body = "\(day), \(lesson.lessonNo). lekcja: \(lesson.subject)\(place)"
+            var body = String(localized: "\(day), \(lesson.lessonNo). lekcja: \(lesson.subject)") + place
             if let originalSubject { body += " " + String(localized: "(zamiast: \(originalSubject))") }
             if let teacher = lesson.teacher { body += " — \(teacher)" }
             if originalSubject == nil, let originalTeacher { body += " " + String(localized: "za \(originalTeacher)") }
             return (String(localized: "Zastępstwo"), body)
         case let .roomChange(originalClassroom):
             let from = originalClassroom.map { " " + String(localized: "(było: \($0))") } ?? ""
-            return (String(localized: "Zmiana sali"), "\(day), \(lesson.lessonNo). lekcja: \(lesson.subject)\(place)\(from)")
+            return (String(localized: "Zmiana sali"), String(localized: "\(day), \(lesson.lessonNo). lekcja: \(lesson.subject)") + place + from)
         case .normal:
             return (lesson.subject, day)
         }

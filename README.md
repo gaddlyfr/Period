@@ -21,6 +21,9 @@
   - **Zmiana sali:** na żółto, ze starą salą.
   - Przy dniach ze zmianami widać kropkę.
 - **Powiadomienia** o nowych zastępstwach i odwołanych lekcjach, a opcjonalnie przypomnienie 1–10 min przed lekcją.
+- **Odliczanie:** do końca lekcji dziś, do weekendu (według Twojego planu), do przerwy świątecznej, do ferii (datę ustawiasz w ustawieniach, bo zależy od województwa) i do wakacji.
+- **Aktualizacje:** raz dziennie sprawdza na GitHubie, czy jest nowa wersja, i pokazuje baner z przyciskiem **Pobierz** (można wyłączyć).
+- **Język:** polski i angielski, wybierany automatycznie według ustawień systemu.
 - **Działa offline:** ostatnio pobrany plan jest zapisany na dysku. Odświeżanie co 30 min i po wybudzeniu Maca.
 - **Tryb demo** z przykładowym planem, do wypróbowania bez konta.
 
@@ -28,7 +31,7 @@
 
 - Hasło jest zapisywane wyłącznie w **Pęku kluczy macOS** i wysyłane tylko do `api.librus.pl` przy logowaniu.
 - Pobrany plan leży w `~/Library/Application Support/MacClass/timetable.json` z prawami tylko dla Ciebie (600).
-- Bez telemetrii. Aplikacja łączy się wyłącznie z serwerami Librusa.
+- Bez telemetrii. Aplikacja łączy się wyłącznie z serwerami Librusa i z GitHubem (raz dziennie sprawdza, czy jest nowa wersja — można wyłączyć).
 - „Wyloguj” w ustawieniach usuwa hasło, sesję i zapisany plan.
 
 > ⚠️ MacClass **nie jest powiązany z Librusem**. Korzysta z nieoficjalnego API Librus Synergia (to samo logowanie co w przeglądarce). Jeśli Librus zmieni sposób logowania, aplikacja może chwilowo przestać pobierać plan. Ostatnio pobrany plan zostaje wtedy dostępny.
@@ -76,7 +79,7 @@ Testy: `xcodebuild -scheme MacClass test` albo `./scripts/check.sh`.
 ## Rozwiązywanie problemów
 
 - **„Librus odrzucił login lub hasło”** — sprawdź dane, logując się na [synergia.librus.pl](https://synergia.librus.pl). Login do Synergii to zwykle numer z literą `u` (uczeń) albo bez niej (rodzic).
-- **„Librus prosi o weryfikację captcha”** — zaloguj się raz w przeglądarce na synergia.librus.pl i spróbuj ponownie w Dzwonku.
+- **„Librus prosi o weryfikację captcha”** — zaloguj się raz w przeglądarce na synergia.librus.pl i spróbuj ponownie w MacClass.
 - **„Szkoła nie opublikowała jeszcze planu”** — szkoła nie udostępniła planu w Librusie (np. w wakacje).
 - **„Nie udało się zalogować… brak ciasteczka sesji”** — Librus mógł zmienić sposób logowania. Zgłoś problem w zakładce Issues.
 - **Błąd `resource fork, Finder information…` przy budowaniu** — projekt leży w folderze iCloud (Biurko, Dokumenty). Użyj `./scripts/install.sh` albo sklonuj projekt poza iCloud, np. do `~/Developer`.

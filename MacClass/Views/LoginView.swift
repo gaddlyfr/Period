@@ -28,7 +28,7 @@ struct LoginView: View {
             ))
             .toggleStyle(.checkbox)
             .font(.callout)
-            .help(Text("Hasło trafi do Pęku kluczy macOS. Po wyłączeniu trzeba je podać po każdym uruchomieniu Dzwonka."))
+            .help(Text("Hasło trafi do Pęku kluczy macOS. Po wyłączeniu trzeba je podać po każdym uruchomieniu MacClass."))
 
             if let error = model.errorMessage {
                 Label(error, systemImage: "exclamationmark.triangle.fill")

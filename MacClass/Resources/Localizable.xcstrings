@@ -1,0 +1,1146 @@
+{
+  "sourceLanguage": "pl",
+  "strings": {
+    "%@, %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, %2$@"
+          }
+        }
+      }
+    },
+    "%@, %lld. lekcja: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, lesson %2$lld: %3$@"
+          }
+        }
+      }
+    },
+    "%lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld"
+          }
+        }
+      }
+    },
+    "%lld dni": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld days"
+          }
+        }
+      }
+    },
+    "%lld h %lld min": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld h %2$lld min"
+          }
+        }
+      }
+    },
+    "%lld min": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld min"
+          }
+        }
+      }
+    },
+    "%lld procent": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld percent"
+          }
+        }
+      }
+    },
+    "(było: %@)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "(was: %@)"
+          }
+        }
+      }
+    },
+    "(zamiast: %@)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "(instead of: %@)"
+          }
+        }
+      }
+    },
+    "1 dzień %lld h": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 day %lld h"
+          }
+        }
+      }
+    },
+    "1 min": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 min"
+          }
+        }
+      }
+    },
+    "10 min": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "10 min"
+          }
+        }
+      }
+    },
+    "3 min": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3 min"
+          }
+        }
+      }
+    },
+    "5 min": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5 min"
+          }
+        }
+      }
+    },
+    "Aktualizacja: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Updated: %@"
+          }
+        }
+      }
+    },
+    "Aktualizacje": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Updates"
+          }
+        }
+      }
+    },
+    "Anuluj": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel"
+          }
+        }
+      }
+    },
+    "Brak lekcji tego dnia.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No lessons this day."
+          }
+        }
+      }
+    },
+    "Brak planu": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No timetable"
+          }
+        }
+      }
+    },
+    "Brak połączenia z Librusem: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can't connect to Librus: %@"
+          }
+        }
+      }
+    },
+    "Chwilka…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Just a moment…"
+          }
+        }
+      }
+    },
+    "DEMO": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DEMO"
+          }
+        }
+      }
+    },
+    "Dostępna nowa wersja: %@ (masz %@).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New version available: %1$@ (you have %2$@)."
+          }
+        }
+      }
+    },
+    "Dostępna wersja %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version %@ available"
+          }
+        }
+      }
+    },
+    "Ferie zimowe": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Winter break"
+          }
+        }
+      }
+    },
+    "Ferie zimowe od:": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Winter break from:"
+          }
+        }
+      }
+    },
+    "Hasło": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Password"
+          }
+        }
+      }
+    },
+    "Hasło jest w Pęku kluczy — MacClass zaloguje się sam po każdym uruchomieniu.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your password is in the Keychain — MacClass signs in by itself every time it starts."
+          }
+        }
+      }
+    },
+    "Hasło nie jest zapisane — po zamknięciu MacClass trzeba będzie zalogować się ponownie.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your password isn't saved — you'll need to sign in again after quitting MacClass."
+          }
+        }
+      }
+    },
+    "Hasło trafi do Pęku kluczy macOS. Po wyłączeniu trzeba je podać po każdym uruchomieniu MacClass.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your password goes to the macOS Keychain. If turned off, you'll have to enter it every time MacClass starts."
+          }
+        }
+      }
+    },
+    "Hasło trafia wyłącznie do Librusa i do Pęku kluczy na tym Macu. MacClass korzysta z nieoficjalnego API Librusa — jeśli Librus coś zmieni, logowanie może chwilowo przestać działać.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your password only goes to Librus and to the Keychain on this Mac. MacClass uses Librus's unofficial API — if Librus changes something, signing in may stop working for a while."
+          }
+        }
+      }
+    },
+    "Koniec lekcji": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "End of lessons"
+          }
+        }
+      }
+    },
+    "Koniec lekcji na dziś 🎉": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No more lessons today 🎉"
+          }
+        }
+      }
+    },
+    "Koniec za %@ (%@)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ends in %1$@ (%2$@)"
+          }
+        }
+      }
+    },
+    "Konto": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Account"
+          }
+        }
+      }
+    },
+    "Kopiuj szczegóły (bez hasła)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy details (without password)"
+          }
+        }
+      }
+    },
+    "Kopiuje trasę logowania: kody HTTP, adresy bez parametrów i nazwy ciasteczek. Bez hasła i bez wartości ciasteczek.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copies the sign-in route: HTTP codes, addresses without parameters and cookie names. No password and no cookie values."
+          }
+        }
+      }
+    },
+    "Lekcja": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lesson"
+          }
+        }
+      }
+    },
+    "Librus odpowiedział nieoczekiwanie (HTTP %lld).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Librus responded unexpectedly (HTTP %lld)."
+          }
+        }
+      }
+    },
+    "Librus odrzucił login lub hasło.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Librus rejected the login or password."
+          }
+        }
+      }
+    },
+    "Librus prosi o weryfikację captcha. Zaloguj się raz w przeglądarce na synergia.librus.pl i spróbuj ponownie.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Librus is asking for a captcha. Sign in once in a browser at synergia.librus.pl and try again."
+          }
+        }
+      }
+    },
+    "Librus zwrócił nieprawidłowe dane.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Librus returned invalid data."
+          }
+        }
+      }
+    },
+    "Login": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Login"
+          }
+        }
+      }
+    },
+    "MacClass": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MacClass"
+          }
+        }
+      }
+    },
+    "MacClass nie jest powiązany z Librusem ani Synergią. Korzysta z nieoficjalnego API, bez telemetrii. Dane logowania i plan trafiają tylko do serwerów Librusa; poza tym aplikacja łączy się wyłącznie z GitHubem, żeby sprawdzić aktualizacje (można wyłączyć).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MacClass isn't affiliated with Librus or Synergia. It uses an unofficial API, with no telemetry. Your sign-in details and timetable only go to Librus's servers; apart from that the app only contacts GitHub to check for updates (can be turned off)."
+          }
+        }
+      }
+    },
+    "Masz najnowszą wersję (%@).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You're up to date (%@)."
+          }
+        }
+      }
+    },
+    "Następna: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next: %@"
+          }
+        }
+      }
+    },
+    "Nie ma lekcji w tym i następnym tygodniu.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No lessons this week or next."
+          }
+        }
+      }
+    },
+    "Nie udało się sprawdzić aktualizacji.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't check for updates."
+          }
+        }
+      }
+    },
+    "Nie udało się zalogować do Librusa (%@).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't sign in to Librus (%@)."
+          }
+        }
+      }
+    },
+    "Nie zalogowano": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not signed in"
+          }
+        }
+      }
+    },
+    "Odliczanie": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Countdown"
+          }
+        }
+      }
+    },
+    "Odwołana": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Canceled"
+          }
+        }
+      }
+    },
+    "Odwołana lekcja": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lesson canceled"
+          }
+        }
+      }
+    },
+    "Odśwież": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refresh"
+          }
+        }
+      }
+    },
+    "Pasek menu i powiadomienia": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menu bar & notifications"
+          }
+        }
+      }
+    },
+    "Pierwsza lekcja": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "First lesson"
+          }
+        }
+      }
+    },
+    "Plan lekcji i zastępstwa z Librusa w pasku menu": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your Librus timetable and substitutions in the menu bar"
+          }
+        }
+      }
+    },
+    "Plan lekcji nie jest dostępny dla tego konta.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The timetable isn't available for this account."
+          }
+        }
+      }
+    },
+    "Plan odświeża się co 30 minut i po wybudzeniu Maca. Ostatnio pobrany plan działa też bez internetu.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The timetable refreshes every 30 minutes and when the Mac wakes. The last downloaded timetable also works offline."
+          }
+        }
+      }
+    },
+    "Pobieranie planu…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Downloading timetable…"
+          }
+        }
+      }
+    },
+    "Pobierz": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download"
+          }
+        }
+      }
+    },
+    "Pobierz %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download %@"
+          }
+        }
+      }
+    },
+    "Pokazuj odliczanie (weekend, święta, ferie, wakacje)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show countdowns (weekend, Christmas, winter break, summer)"
+          }
+        }
+      }
+    },
+    "Pokazuj odliczanie do końca lekcji / przerwy": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show a countdown to the end of the lesson / break"
+          }
+        }
+      }
+    },
+    "Postęp lekcji": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lesson progress"
+          }
+        }
+      }
+    },
+    "Powiadamiaj o nowych zastępstwach i odwołanych lekcjach": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notify me about new substitutions and canceled lessons"
+          }
+        }
+      }
+    },
+    "Przerwa · następna lekcja": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Break · next lesson"
+          }
+        }
+      }
+    },
+    "Przerwa świąteczna": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Christmas break"
+          }
+        }
+      }
+    },
+    "Przerwa → %@ za %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Break → %1$@ in %2$@"
+          }
+        }
+      }
+    },
+    "Przypomnienie przed lekcją": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reminder before a lesson"
+          }
+        }
+      }
+    },
+    "Pęk kluczy nie udostępnił zapisanego hasła. Wpisz je ponownie — jeśli macOS zapyta o dostęp, kliknij „Zawsze pozwalaj”.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Keychain didn't provide the saved password. Enter it again — if macOS asks for access, click “Always Allow”."
+          }
+        }
+      }
+    },
+    "Pęk kluczy: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keychain: %@"
+          }
+        }
+      }
+    },
+    "Sprawdzaj aktualizacje automatycznie (raz dziennie)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check for updates automatically (once a day)"
+          }
+        }
+      }
+    },
+    "Sprawdzanie łączy się tylko z publicznym API GitHuba; nic nie jest pobierane ani instalowane samo.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking only contacts GitHub's public API; nothing is downloaded or installed automatically."
+          }
+        }
+      }
+    },
+    "Sprawdź teraz": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check now"
+          }
+        }
+      }
+    },
+    "Szkoła nie opublikowała jeszcze planu na ten tydzień.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your school hasn't published the timetable for this week yet."
+          }
+        }
+      }
+    },
+    "Teraz · %lld. lekcja": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Now · lesson %lld"
+          }
+        }
+      }
+    },
+    "Termin ferii zależy od województwa — sprawdź go na stronie kuratorium lub szkoły.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Winter break dates depend on your region — check your school's or education board's website."
+          }
+        }
+      }
+    },
+    "Tryb demo — przykładowy plan": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Demo mode — sample timetable"
+          }
+        }
+      }
+    },
+    "Uruchamiaj MacClass po zalogowaniu": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open MacClass at login"
+          }
+        }
+      }
+    },
+    "Ustawienia": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings"
+          }
+        }
+      }
+    },
+    "Użyj loginu i hasła do Librus Synergia (konta ucznia lub rodzica).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use your Librus Synergia login and password (student or parent account)."
+          }
+        }
+      }
+    },
+    "W odpowiedzi Librusa brakuje pola „%@”.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Librus response is missing the “%@” field."
+          }
+        }
+      }
+    },
+    "Wakacje": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Summer holidays"
+          }
+        }
+      }
+    },
+    "Weekend": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weekend"
+          }
+        }
+      }
+    },
+    "Wersja %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version %@"
+          }
+        }
+      }
+    },
+    "Wpisz login i hasło.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter your login and password."
+          }
+        }
+      }
+    },
+    "Wyjdź": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exit"
+          }
+        }
+      }
+    },
+    "Wyjdź z trybu demo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exit demo mode"
+          }
+        }
+      }
+    },
+    "Wyjść z trybu demo?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exit demo mode?"
+          }
+        }
+      }
+    },
+    "Wylogować z Librusa?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign out of Librus?"
+          }
+        }
+      }
+    },
+    "Wyloguj": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign out"
+          }
+        }
+      }
+    },
+    "Wypróbuj na przykładowym planie": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try it with a sample timetable"
+          }
+        }
+      }
+    },
+    "Wyłączone": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off"
+          }
+        }
+      }
+    },
+    "Za %@ (%@)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In %1$@ (%2$@)"
+          }
+        }
+      }
+    },
+    "Za %lld min: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In %1$lld min: %2$@"
+          }
+        }
+      }
+    },
+    "Zakończ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quit"
+          }
+        }
+      }
+    },
+    "Zalogowano do Librusa jako **%@**": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Signed in to Librus as **%@**"
+          }
+        }
+      }
+    },
+    "Zaloguj": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in"
+          }
+        }
+      }
+    },
+    "Zaloguj się do Librusa": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in to Librus"
+          }
+        }
+      }
+    },
+    "Zaloguj się do Librusa.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in to Librus."
+          }
+        }
+      }
+    },
+    "Zapamiętaj hasło i loguj automatycznie": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remember password and sign in automatically"
+          }
+        }
+      }
+    },
+    "Zapisane hasło i pobrany plan zostaną usunięte z tego Maca.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The saved password and downloaded timetable will be removed from this Mac."
+          }
+        }
+      }
+    },
+    "Zastępstwo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Substitution"
+          }
+        }
+      }
+    },
+    "Zmiana sali": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Room change"
+          }
+        }
+      }
+    },
+    "brak ciasteczka sesji": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "no session cookie"
+          }
+        }
+      }
+    },
+    "było: s. %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "was: room %@"
+          }
+        }
+      }
+    },
+    "s. %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "rm %@"
+          }
+        }
+      }
+    },
+    "sala %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "room %@"
+          }
+        }
+      }
+    },
+    "za %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "for %@"
+          }
+        }
+      }
+    },
+    "za dużo przekierowań": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "too many redirects"
+          }
+        }
+      }
+    },
+    "za: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "covering: %@"
+          }
+        }
+      }
+    },
+    "zamiast: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "instead of: %@"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}
