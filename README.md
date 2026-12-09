@@ -5,7 +5,7 @@
 <h1 align="center">MacClass</h1>
 
 <p align="center">
-  Plan lekcji i zastępstwa z Librusa w pasku menu macOS — w czarno-fioletowym stylu.<br>
+  Plan lekcji i zastępstwa z Librusa w pasku menu macOS.<br>
   macOS 14+ · Apple Silicon i Intel
 </p>
 
