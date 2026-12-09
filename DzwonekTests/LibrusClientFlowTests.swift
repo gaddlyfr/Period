@@ -22,11 +22,18 @@ final class FakeLibrus: URLProtocol {
         case noOauthTokenButGatewayAccepts
         /// Łańcuch daje tylko DZIENNIKSID, a oauth_token przychodzi dopiero z /refreshToken.
         case oauthTokenOnlyFromRefresh
+        /// Jak u użytkownika: 2FA → 302 → PerformLogin zwraca 200 (HTML) + cookiesession1. Warianty dalszego ciągu:
+        case performLoginScriptRedirect      // <script>window.location.href = "/OAuth/Authorization/Grant…"</script>
+        case performLoginAutoSubmitForm      // <form method="post" action="Grant"> z ukrytymi polami
+        case performLoginFirewallChallenge   // pierwsza odpowiedź to wyzwanie zapory; ponowienie → 302 Grant
+        case performLoginDeadEnd             // strona bez wskazówek; dopiero Grant prowadzi dalej
         /// Nic nie działa.
         case broken
     }
     static var chainMode = ChainMode.direct
     static var gatewaySessionValid = false
+    static var performLoginHits = 0
+    static var grantBody = ""
 
     override class func canInit(with request: URLRequest) -> Bool { true }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
@@ -95,14 +102,37 @@ final class FakeLibrus: URLProtocol {
             case .direct:
                 Self.setSessionCookie()
                 data = Data("<html>ok</html>".utf8)
-            case .redirectsWithSetCookie, .noOauthTokenButGatewayAccepts, .oauthTokenOnlyFromRefresh, .broken:
+            default:
                 redirect("/OAuth/Authorization/PerformLogin?client_id=46", cookie: "oauth_state=abc; Path=/OAuth")
             }
         case ("api.librus.pl", "/OAuth/Authorization/PerformLogin"):
+            Self.performLoginHits += 1
+            headers["Set-Cookie"] = "cookiesession1=678B28C1; Path=/; HttpOnly"
+            headers["Content-Type"] = "text/html"
+            switch Self.chainMode {
+            case .performLoginScriptRedirect:
+                data = Data(#"<html><head><title>Librus</title></head><body><script>window.location.href = "/OAuth/Authorization/Grant?client_id=46";</script></body></html>"#.utf8)
+            case .performLoginAutoSubmitForm:
+                data = Data(#"<html><body onload="document.forms[0].submit()"><form method="post" action="/OAuth/Authorization/Grant?client_id=46"><input type="hidden" name="token" value="T&amp;1"><input type="submit" value="Dalej"></form></body></html>"#.utf8)
+            case .performLoginFirewallChallenge:
+                if Self.performLoginHits == 1 {
+                    data = Data("<html><title>Please wait</title><body>FortiWeb challenge</body></html>".utf8)
+                } else {
+                    headers["Content-Type"] = "application/json"
+                    redirect("/OAuth/Authorization/Grant?client_id=46")
+                }
+            case .performLoginDeadEnd:
+                data = Data("<html><title>Librus Rodzina</title><body>OK</body></html>".utf8)
+            default:
+                redirect("https://synergia.librus.pl/loguj/portalRodzina?code=SECRETCODE&state=abc")
+            }
+        case ("api.librus.pl", "/OAuth/Authorization/Grant"):
+            Self.grantBody = body
             redirect("https://synergia.librus.pl/loguj/portalRodzina?code=SECRETCODE&state=abc")
         case ("synergia.librus.pl", "/loguj/portalRodzina") where url.query?.contains("code=") == true:
             switch Self.chainMode {
-            case .redirectsWithSetCookie:
+            case .redirectsWithSetCookie, .performLoginScriptRedirect, .performLoginAutoSubmitForm,
+                 .performLoginFirewallChallenge, .performLoginDeadEnd:
                 redirect("/uczen/index", cookie: sessionCookie)
             case .noOauthTokenButGatewayAccepts:
                 Self.gatewaySessionValid = true
@@ -176,6 +206,8 @@ final class LibrusClientFlowTests: XCTestCase {
         FakeLibrus.refreshWorks = true
         FakeLibrus.chainMode = .direct
         FakeLibrus.gatewaySessionValid = false
+        FakeLibrus.performLoginHits = 0
+        FakeLibrus.grantBody = ""
         FakeLibrus.timetableData = Data(#"""
         {"Timetable":{"2026-12-07":[[],[{"LessonNo":"1","HourFrom":"08:00","HourTo":"08:45","Subject":{"Id":"10"},"Teacher":{"Id":"100"},"Classroom":{"Id":"5"},"IsCanceled":false,"IsSubstitutionClass":false}]]}}
         """#.utf8)
@@ -313,5 +345,64 @@ final class LibrusClientFlowTests: XCTestCase {
         XCTAssertFalse(report.contains("SECRETCODE"), "Bez parametrów URL (code/state)")
         XCTAssertFalse(report.contains("L01~x"), "Bez wartości ciasteczek")
         XCTAssertFalse(report.contains("1234567u"), "Bez loginu")
+    }
+
+    // MARK: PerformLogin zwraca 200 (przypadek z prawdziwego Librusa, grudzień 2026)
+
+    private func assertLoginReachesSession(_ mode: FakeLibrus.ChainMode, file: StaticString = #filePath, line: UInt = #line) async throws {
+        FakeLibrus.chainMode = mode
+        let client = client()
+        try await client.login()
+        let hasSession = await client.hasSessionCookie
+        XCTAssertTrue(hasSession, "\(mode)", file: file, line: line)
+        XCTAssertTrue(FakeLibrus.log.contains { $0.url.path == "/OAuth/Authorization/Grant" }, "Grant osiągnięty", file: file, line: line)
+        let report = await client.diagnostics()
+        XCTAssertTrue(report.contains("↳ strona /OAuth/Authorization/PerformLogin"), file: file, line: line)
+        XCTAssertTrue(report.contains("cookiesession1"), file: file, line: line)
+    }
+
+    func testPerformLoginScriptRedirect() async throws {
+        try await assertLoginReachesSession(.performLoginScriptRedirect)
+    }
+
+    func testPerformLoginAutoSubmitForm() async throws {
+        try await assertLoginReachesSession(.performLoginAutoSubmitForm)
+        XCTAssertEqual(FakeLibrus.formFields(FakeLibrus.grantBody)["token"], "T&1", "Ukryte pola formularza (z encjami HTML) wysłane")
+    }
+
+    func testPerformLoginFirewallChallengeRetried() async throws {
+        try await assertLoginReachesSession(.performLoginFirewallChallenge)
+        XCTAssertEqual(FakeLibrus.performLoginHits, 2, "Jedno ponowienie po wyzwaniu zapory")
+    }
+
+    func testPerformLoginDeadEndFallsBackToGrant() async throws {
+        try await assertLoginReachesSession(.performLoginDeadEnd)
+    }
+}
+
+final class HTMLHintsTests: XCTestCase {
+    let base = URL(string: "https://api.librus.pl/OAuth/Authorization/PerformLogin?client_id=46")!
+
+    func testMetaRefreshAndScripts() {
+        XCTAssertEqual(HTMLHints.nextStep(in: #"<meta http-equiv="refresh" content="0; url=/OAuth/Authorization/Grant?client_id=46&amp;x=1">"#, baseURL: base),
+                       .get(URL(string: "https://api.librus.pl/OAuth/Authorization/Grant?client_id=46&x=1")!))
+        XCTAssertEqual(HTMLHints.nextStep(in: #"<script>location.replace('https://synergia.librus.pl/loguj/portalRodzina?code=1')</script>"#, baseURL: base),
+                       .get(URL(string: "https://synergia.librus.pl/loguj/portalRodzina?code=1")!))
+        XCTAssertEqual(HTMLHints.nextStep(in: #"<script>top.location = "\/OAuth\/Authorization\/Grant"</script>"#, baseURL: base),
+                       .get(URL(string: "https://api.librus.pl/OAuth/Authorization/Grant")!))
+    }
+
+    func testNeverLeavesLibrusAndIgnoresHumanForms() {
+        XCTAssertNil(HTMLHints.nextStep(in: #"<script>window.location.href = "https://evil.example.com/x"</script>"#, baseURL: base))
+        XCTAssertNil(HTMLHints.nextStep(in: #"<form method="post" action="/OAuth/Authorization/2FA"><input type="text" name="code"><input type="submit"></form>"#, baseURL: base),
+                     "Formularz z polem do wpisania (np. kod 2FA) nie jest wysyłany automatycznie")
+        XCTAssertNil(HTMLHints.nextStep(in: "<html><body>Witaj</body></html>", baseURL: base))
+    }
+
+    func testSummaryHasNoQueryValues() {
+        let summary = HTMLHints.summary(of: #"<title>Librus Rodzina</title><script>location.href="/OAuth/Authorization/Grant?code=SECRET"</script>"#, baseURL: base)
+        XCTAssertTrue(summary.contains("tytuł: „Librus Rodzina”"))
+        XCTAssertTrue(summary.contains("dalej GET api.librus.pl/OAuth/Authorization/Grant"))
+        XCTAssertFalse(summary.contains("SECRET"))
     }
 }

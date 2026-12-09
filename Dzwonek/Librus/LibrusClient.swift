@@ -61,6 +61,7 @@ actor LibrusClient: TimetableProviding {
     static let synergia = URL(string: "https://synergia.librus.pl")!
     static let gateway = URL(string: "https://synergia.librus.pl/gateway/api/2.0/")!
     static let authorizationURL = URL(string: "https://api.librus.pl/OAuth/Authorization?client_id=46")!
+    static let grantURL = URL(string: "https://api.librus.pl/OAuth/Authorization/Grant?client_id=46")!
     static let userAgent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
     static let sessionCookieName = "oauth_token"
 
@@ -232,8 +233,44 @@ actor LibrusClient: TimetableProviding {
         guard let next = URL(string: goTo, relativeTo: Self.authorizationURL)?.absoluteURL else {
             throw LibrusError.loginFailed("goTo")
         }
-        let (finalBody, _, _) = try await followRedirects(request(next, referer: authorizationPage))
-        if Self.containsCaptcha(finalBody) { throw LibrusError.captchaRequired }
+        var (body, response, lastURL) = try await followRedirects(request(next, referer: authorizationPage))
+        if Self.containsCaptcha(body) { throw LibrusError.captchaRequired }
+
+        // 4b. Librus bywa, że kończy na stronie HTML (200) zamiast przekierowania — np. PerformLogin
+        // przekierowuje skryptem/formularzem albo zapora (cookiesession1) najpierw zwraca stronę-wyzwanie.
+        // Robimy to, co zrobiłaby przeglądarka: idziemy za wskazówką ze strony, ponawiamy raz, a na końcu próbujemy Grant.
+        var retriedSameURL = false
+        var triedGrant = false
+        for _ in 0..<4 {
+            guard lastURL.host == "api.librus.pl", response.statusCode == 200 else { break }
+            let html = String(decoding: body, as: UTF8.self)
+            lastLoginTrace.append("  ↳ strona \(lastURL.path): " + HTMLHints.summary(of: html, baseURL: lastURL))
+
+            let nextRequest: URLRequest
+            if let step = HTMLHints.nextStep(in: html, baseURL: lastURL) {
+                switch step {
+                case let .get(url):
+                    nextRequest = request(url, referer: lastURL)
+                case let .post(url, fields):
+                    var post = request(url, referer: lastURL)
+                    post.httpMethod = "POST"
+                    post.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
+                    post.setValue("https://api.librus.pl", forHTTPHeaderField: "Origin")
+                    post.httpBody = Self.formEncode(fields)
+                    nextRequest = post
+                }
+            } else if !retriedSameURL {
+                retriedSameURL = true // np. zapora ustawiła cookiesession1 i przy drugim podejściu przepuszcza
+                nextRequest = request(lastURL, referer: lastURL)
+            } else if !triedGrant {
+                triedGrant = true
+                nextRequest = request(Self.grantURL, referer: lastURL)
+            } else {
+                break
+            }
+            (body, response, lastURL) = try await followRedirects(nextRequest)
+            if Self.containsCaptcha(body) { throw LibrusError.captchaRequired }
+        }
 
         // 5. Sukces = ciasteczko oauth_token albo sesja potwierdzona przez bramkę.
         if await isLoggedIn() {
