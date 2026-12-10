@@ -6,8 +6,8 @@ import UserNotifications
 final class Notifier {
     private let center = UNUserNotificationCenter.current()
     private static let reminderPrefix = "period.reminder."
-    private static let eveningPrefix = "period.evening."
-    private static let notePrefix = "period.note."
+    nonisolated private static let eveningPrefix = "period.evening."
+    nonisolated private static let notePrefix = "period.note."
 
     func requestAuthorization() async -> Bool {
         (try? await center.requestAuthorization(options: [.alert, .sound])) ?? false
