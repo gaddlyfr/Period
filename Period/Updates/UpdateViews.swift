@@ -5,7 +5,22 @@ struct UpdateBanner: View {
     let checker: UpdateChecker
 
     var body: some View {
-        if checker.updateAvailable {
+        if let version = checker.justUpdatedTo, !checker.updateAvailable {
+            HStack(spacing: Theme.Spacing.s) {
+                Image(systemName: "checkmark.seal.fill").foregroundStyle(Theme.accentGradient)
+                Text("Zaktualizowano do wersji \(version)")
+                    .font(.callout.weight(.medium))
+                    .foregroundStyle(Theme.Colors.textPrimary)
+                Spacer()
+                Button {
+                    checker.dismissJustUpdated()
+                } label: { Image(systemName: "xmark") }
+                    .buttonStyle(.borderless)
+                    .accessibilityLabel(Text("Zamknij"))
+            }
+            .padding(Theme.Spacing.m)
+            .background(RoundedRectangle(cornerRadius: 12).fill(Theme.Colors.accent.opacity(0.15)))
+        } else if checker.updateAvailable {
             VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: Theme.Spacing.s) {
                 Image(systemName: "arrow.down.circle.fill")
@@ -33,7 +48,9 @@ struct UpdateSettingsSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            Toggle("Sprawdzaj aktualizacje automatycznie (raz dziennie)", isOn: $checker.automaticChecks)
+            Toggle("Sprawdzaj aktualizacje automatycznie", isOn: $checker.automaticChecks)
+            Toggle("Instaluj aktualizacje samodzielnie", isOn: $checker.automaticInstall)
+                .disabled(!checker.automaticChecks)
             HStack {
                 Text(status)
                     .font(.caption)
@@ -51,7 +68,9 @@ struct UpdateSettingsSection: View {
             if case let .failed(message) = checker.installState {
                 Text(message).font(.caption).foregroundStyle(.red)
             }
-            Text("Sprawdzanie łączy się tylko z publicznym API GitHuba. Aktualizacja instaluje się dopiero po kliknięciu „Zainstaluj” — stara wersja trafia do Kosza.")
+            Text(checker.automaticInstall
+                 ? "Nowa wersja pobiera się w tle, a aplikacja uruchamia się ponownie na sekundę — nic nie musisz klikać. Sprawdzanie łączy się tylko z publicznym API GitHuba; stara wersja trafia do Kosza."
+                 : "Sprawdzanie łączy się tylko z publicznym API GitHuba. Aktualizacja instaluje się po kliknięciu „Zainstaluj” — stara wersja trafia do Kosza.")
                 .font(.caption2)
                 .foregroundStyle(Theme.Colors.textSecondary)
         }

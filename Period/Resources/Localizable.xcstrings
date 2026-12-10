@@ -463,6 +463,16 @@
         }
       }
     },
+    "Instaluj aktualizacje samodzielnie": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Install updates automatically"
+          }
+        }
+      }
+    },
     "Jutro: %@": {
       "localizations": {
         "en": {
@@ -709,6 +719,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Note: %@"
+          }
+        }
+      }
+    },
+    "Nowa wersja pobiera się w tle, a aplikacja uruchamia się ponownie na sekundę — nic nie musisz klikać. Sprawdzanie łączy się tylko z publicznym API GitHuba; stara wersja trafia do Kosza.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The new version downloads in the background and the app restarts for a second — nothing to click. Checking only connects to GitHub's public API; the old version goes to the Trash."
           }
         }
       }
@@ -1165,7 +1185,18 @@
         }
       }
     },
+    "Sprawdzaj aktualizacje automatycznie": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check for updates automatically"
+          }
+        }
+      }
+    },
     "Sprawdzaj aktualizacje automatycznie (raz dziennie)": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1176,11 +1207,22 @@
       }
     },
     "Sprawdzanie łączy się tylko z publicznym API GitHuba. Aktualizacja instaluje się dopiero po kliknięciu „Zainstaluj” — stara wersja trafia do Kosza.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Checking only connects to GitHub's public API. An update installs only when you click “Install” — the old version goes to the Trash."
+          }
+        }
+      }
+    },
+    "Sprawdzanie łączy się tylko z publicznym API GitHuba. Aktualizacja instaluje się po kliknięciu „Zainstaluj” — stara wersja trafia do Kosza.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking only connects to GitHub's public API. An update installs when you click “Install” — the old version goes to the Trash."
           }
         }
       }
@@ -1586,6 +1628,16 @@
         }
       }
     },
+    "Zaktualizowano do wersji %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Updated to version %@"
+          }
+        }
+      }
+    },
     "Zalogowano do Librusa jako **%@**": {
       "localizations": {
         "en": {
@@ -1622,6 +1674,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sign in to Librus."
+          }
+        }
+      }
+    },
+    "Zamknij": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close"
           }
         }
       }

@@ -27,7 +27,7 @@
 - **Poczta:** wiadomości z Librusa (nadawca, temat, początek treści, licznik nieprzeczytanych) i ogłoszenia szkoły; powiadomienia o nowych.
 - **Notatki do lekcji:** prawy przycisk na lekcji → „Dodaj notatkę…” (np. „przynieść cyrkiel”) — na jedną lekcję albo na każdą lekcję przedmiotu. Przypomnienie 10 min przed lekcją.
 - **Odliczanie:** do końca lekcji dziś, do weekendu (według Twojego planu), do przerwy świątecznej, do ferii (datę ustawiasz w ustawieniach, bo zależy od województwa) i do wakacji.
-- **Aktualizacje:** raz dziennie sprawdza na GitHubie, czy jest nowa wersja; przycisk **Zainstaluj** pobiera ją, podmienia aplikację (stara trafia do Kosza) i uruchamia ponownie (sprawdzanie można wyłączyć).
+- **Aktualizacje:** raz dziennie sprawdza na GitHubie, czy jest nowa wersja; nowa wersja **instaluje się sama** — pobiera się w tle, a aplikacja uruchamia się ponownie na sekundę (stara trafia do Kosza; można wyłączyć).
 - **Język:** polski i angielski, wybierany automatycznie według ustawień systemu.
 - **Działa offline:** ostatnio pobrany plan jest zapisany na dysku. Odświeżanie co 30 min i po wybudzeniu Maca.
 - **Tryb demo** z przykładowym planem, do wypróbowania bez konta.

@@ -70,3 +70,57 @@ final class UpdateInstallerTests: XCTestCase {
         XCTAssertTrue(UpdateInstaller.isTrustedDownload(URL(string: "https://objects.githubusercontent.com/a")!))
     }
 }
+
+@MainActor
+final class AutoUpdateTests: XCTestCase {
+    struct Fake: ReleaseFetching {
+        var zip: URL? = URL(string: "https://github.com/gaddlyfr/App/releases/download/v2.0.0/App-2.0.0.zip")
+        func latestRelease(repository: String) async throws -> AppRelease {
+            AppRelease(version: "v2.0.0", url: URL(string: "https://github.com/gaddlyfr/App")!, publishedAt: nil, downloadURL: zip)
+        }
+    }
+
+    private func defaults() -> UserDefaults {
+        let suite = "AutoUpdateTests-\(UUID().uuidString)"
+        let d = UserDefaults(suiteName: suite)!
+        d.removePersistentDomain(forName: suite)
+        return d
+    }
+
+    func testAutoInstallDecision() async {
+        let d = defaults()
+        let checker = UpdateChecker(repository: "App", currentVersion: "1.0.0", fetcher: Fake(), defaults: d)
+        XCTAssertTrue(checker.automaticInstall, "Domyślnie aktualizacje instalują się same")
+        XCTAssertFalse(checker.shouldAutoInstall(), "Bez sprawdzenia nie ma czego instalować")
+        await checker.checkNow()
+        XCTAssertTrue(checker.shouldAutoInstall())
+        checker.automaticInstall = false
+        XCTAssertFalse(checker.shouldAutoInstall())
+        checker.automaticInstall = true
+        // Po nieudanej próbie tej samej wersji — przerwa na dobę.
+        d.set("v2.0.0", forKey: "failedUpdateVersion")
+        d.set(Date(), forKey: "failedUpdateAt")
+        XCTAssertFalse(checker.shouldAutoInstall())
+        XCTAssertTrue(checker.shouldAutoInstall(now: Date().addingTimeInterval(90_000)))
+    }
+
+    func testNoAutoInstallWithoutPackage() async {
+        let checker = UpdateChecker(repository: "App", currentVersion: "1.0.0", fetcher: Fake(zip: nil), defaults: defaults())
+        await checker.checkNow()
+        XCTAssertTrue(checker.updateAvailable)
+        XCTAssertFalse(checker.shouldAutoInstall())
+    }
+
+    func testJustUpdatedBanner() {
+        let d = defaults()
+        _ = UpdateChecker(repository: "App", currentVersion: "1.0.0", fetcher: Fake(), defaults: d)
+        let first = UpdateChecker(repository: "App", currentVersion: "1.0.0", fetcher: Fake(), defaults: d)
+        XCTAssertNil(first.justUpdatedTo)
+        let updated = UpdateChecker(repository: "App", currentVersion: "1.1.0", fetcher: Fake(), defaults: d)
+        XCTAssertEqual(updated.justUpdatedTo, "1.1.0")
+        updated.dismissJustUpdated()
+        XCTAssertNil(UpdateChecker(repository: "App", currentVersion: "1.1.0", fetcher: Fake(), defaults: d).justUpdatedTo)
+        // Pierwsze uruchomienie w ogóle — bez banera.
+        XCTAssertNil(UpdateChecker(repository: "App", currentVersion: "1.1.0", fetcher: Fake(), defaults: defaults()).justUpdatedTo)
+    }
+}

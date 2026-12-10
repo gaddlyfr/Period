@@ -66,7 +66,8 @@ struct GitHubReleaseFetcher: ReleaseFetching {
     }
 }
 
-/// Sprawdza, czy na GitHubie jest nowsza wersja aplikacji. Nic nie pobiera ani nie instaluje samo.
+/// Sprawdza na GitHubie, czy jest nowsza wersja, i (domyślnie) sama ją instaluje:
+/// pobiera w tle, podmienia aplikację i uruchamia ją ponownie — bez klikania.
 @Observable
 @MainActor
 final class UpdateChecker {
@@ -77,6 +78,19 @@ final class UpdateChecker {
     private(set) var lastChecked: Date?
     private(set) var lastError: String?
     private(set) var installState: UpdateInstaller.State = .idle
+    /// Wersja, do której aplikacja właśnie się zaktualizowała (pokazywane przez dobę).
+    private(set) var justUpdatedTo: String?
+
+    /// Instaluj aktualizacje samodzielnie (domyślnie tak).
+    var automaticInstall: Bool {
+        didSet {
+            defaults.set(automaticInstall, forKey: "autoInstallUpdates")
+            if automaticInstall { Task { await installIfAllowed() } }
+        }
+    }
+
+    /// Czy można teraz zrestartować aplikację (np. Sift nie w trakcie czyszczenia). Gdy nie — próbujemy później.
+    @ObservationIgnored var canRestartNow: @MainActor () -> Bool = { true }
 
     var automaticChecks: Bool {
         didSet {
@@ -89,7 +103,11 @@ final class UpdateChecker {
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private var timer: Timer?
 
-    static let interval: TimeInterval = 24 * 3600
+    /// Co ile sprawdzamy GitHuba.
+    static let interval: TimeInterval = 6 * 3600
+    /// Co ile budzi się zegar (ponowna próba instalacji odłożonej aktualizacji).
+    static let tick: TimeInterval = 30 * 60
+    static var isRunningTests: Bool { ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil }
 
     init(
         repository: String,
@@ -102,7 +120,23 @@ final class UpdateChecker {
         self.fetcher = fetcher
         self.defaults = defaults
         automaticChecks = defaults.object(forKey: "checkForUpdates") as? Bool ?? true
+        automaticInstall = defaults.object(forKey: "autoInstallUpdates") as? Bool ?? true
         lastChecked = defaults.object(forKey: "lastUpdateCheck") as? Date
+        // Pierwsze uruchomienie nowej wersji → „Zaktualizowano do X” przez dobę.
+        let previous = defaults.string(forKey: "lastRunVersion")
+        if let previous, VersionComparator.isNewer(currentVersion, than: previous) {
+            defaults.set(Date(), forKey: "updatedAt")
+        }
+        if let updatedAt = defaults.object(forKey: "updatedAt") as? Date, Date().timeIntervalSince(updatedAt) < 86_400,
+           previous != nil {
+            justUpdatedTo = currentVersion
+        }
+        defaults.set(currentVersion, forKey: "lastRunVersion")
+    }
+
+    func dismissJustUpdated() {
+        justUpdatedTo = nil
+        defaults.removeObject(forKey: "updatedAt")
     }
 
     var updateAvailable: Bool {
@@ -113,14 +147,21 @@ final class UpdateChecker {
         latest.map { $0.version.hasPrefix("v") ? String($0.version.dropFirst()) : $0.version } ?? ""
     }
 
-    /// Sprawdzenie przy starcie (jeśli minęła doba) i potem raz dziennie.
+    /// Sprawdzenie przy starcie i potem co 6 godzin; co 30 min ponowna próba odłożonej instalacji.
     func startAutomaticChecks() {
-        guard automaticChecks, timer == nil else { return }
-        if lastChecked.map({ Date().timeIntervalSince($0) > Self.interval }) ?? true {
-            Task { await checkNow() }
-        }
-        let timer = Timer(timeInterval: Self.interval, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { _ = Task { await self?.checkNow() } }
+        guard automaticChecks, timer == nil, !Self.isRunningTests else { return }
+        Task { await checkNow() }
+        let timer = Timer(timeInterval: Self.tick, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                _ = Task {
+                    if self.lastChecked.map({ Date().timeIntervalSince($0) >= Self.interval }) ?? true {
+                        await self.checkNow()
+                    } else {
+                        await self.installIfAllowed()
+                    }
+                }
+            }
         }
         RunLoop.main.add(timer, forMode: .common)
         self.timer = timer
@@ -143,9 +184,30 @@ final class UpdateChecker {
         }
         lastChecked = Date()
         defaults.set(lastChecked, forKey: "lastUpdateCheck")
+        await installIfAllowed()
     }
 
     var canInstall: Bool { updateAvailable && latest?.downloadURL != nil }
+
+    /// Czy automatyczna instalacja powinna ruszyć teraz. Po nieudanej próbie tej samej wersji czekamy dobę.
+    func shouldAutoInstall(now: Date = Date()) -> Bool {
+        guard automaticInstall, canInstall, installState.isIdleOrFailed, let version = latest?.version else { return false }
+        if defaults.string(forKey: "failedUpdateVersion") == version,
+           let failedAt = defaults.object(forKey: "failedUpdateAt") as? Date, now.timeIntervalSince(failedAt) < 86_400 {
+            return false
+        }
+        return true
+    }
+
+    /// Instaluje sama, jeśli wolno (ustawienie, wersja, aplikacja nie jest zajęta).
+    func installIfAllowed() async {
+        guard !Self.isRunningTests, shouldAutoInstall(), canRestartNow() else { return }
+        await installUpdate()
+        if case .failed = installState, let version = latest?.version {
+            defaults.set(version, forKey: "failedUpdateVersion")
+            defaults.set(Date(), forKey: "failedUpdateAt")
+        }
+    }
 
     /// Pobiera, sprawdza i instaluje nową wersję, a potem uruchamia aplikację ponownie.
     func installUpdate() async {
