@@ -1,0 +1,72 @@
+import XCTest
+@testable import Period
+
+final class UpdateInstallerTests: XCTestCase {
+    private var work: URL!
+
+    override func setUpWithError() throws {
+        work = FileManager.default.temporaryDirectory.appending(path: "UpdateInstallerTests-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: work, withIntermediateDirectories: true)
+    }
+
+    override func tearDownWithError() throws {
+        try? FileManager.default.removeItem(at: work)
+    }
+
+    /// Minimalna aplikacja podpisana ad hoc, spakowana jak w wydaniach (ditto --keepParent).
+    private func makeZip(bundleID: String, version: String) throws -> URL {
+        let folder = work.appending(path: "build-\(UUID().uuidString)")
+        let app = folder.appending(path: "Test.app")
+        let macOS = app.appending(path: "Contents/MacOS")
+        try FileManager.default.createDirectory(at: macOS, withIntermediateDirectories: true)
+        let plist: [String: Any] = ["CFBundleIdentifier": bundleID, "CFBundleShortVersionString": version,
+                                    "CFBundleExecutable": "Test", "CFBundlePackageType": "APPL"]
+        try PropertyListSerialization.data(fromPropertyList: plist, format: .xml, options: 0)
+            .write(to: app.appending(path: "Contents/Info.plist"))
+        try FileManager.default.copyItem(at: URL(fileURLWithPath: "/usr/bin/true"), to: macOS.appending(path: "Test"))
+        try UpdateInstaller.run("/usr/bin/codesign", ["--force", "--sign", "-", app.path])
+        let zip = folder.appending(path: "Test.zip")
+        try UpdateInstaller.run("/usr/bin/ditto", ["-c", "-k", "--keepParent", app.path, zip.path])
+        return zip
+    }
+
+    func testInstallReplacesOldVersion() async throws {
+        let old = try makeZip(bundleID: "com.local.test", version: "1.0.0")
+        let target = work.appending(path: "Applications/Test.app")
+        try FileManager.default.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try UpdateInstaller.run("/usr/bin/ditto", ["-x", "-k", old.path, target.deletingLastPathComponent().path])
+        let new = try makeZip(bundleID: "com.local.test", version: "1.1.0")
+
+        let installed = try await UpdateInstaller.install(from: new, expectedVersion: "v1.1.0", bundleID: "com.local.test",
+                                                          target: target, moveOldToTrash: false)
+        XCTAssertEqual(Bundle(url: installed)?.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String, "1.1.0")
+    }
+
+    func testRejectsWrongBundleAndVersion() async throws {
+        let target = work.appending(path: "Test.app")
+        let other = try makeZip(bundleID: "com.evil.app", version: "1.1.0")
+        do {
+            _ = try await UpdateInstaller.install(from: other, expectedVersion: "1.1.0", bundleID: "com.local.test", target: target, moveOldToTrash: false)
+            XCTFail("Powinno odrzucić inną aplikację")
+        } catch let error as UpdateInstaller.InstallError {
+            XCTAssertEqual(error, .wrongBundle("com.evil.app"))
+        }
+        let older = try makeZip(bundleID: "com.local.test", version: "1.0.0")
+        do {
+            _ = try await UpdateInstaller.install(from: older, expectedVersion: "1.1.0", bundleID: "com.local.test", target: target, moveOldToTrash: false)
+            XCTFail("Powinno odrzucić inną wersję")
+        } catch let error as UpdateInstaller.InstallError {
+            XCTAssertEqual(error, .wrongVersion("1.0.0"))
+        }
+        XCTAssertFalse(FileManager.default.fileExists(atPath: target.path))
+    }
+
+    func testReleaseZipAssetOnlyFromGitHub() throws {
+        let json = #"{"tag_name":"v2.0.0","html_url":"https://github.com/gaddlyfr/App/releases/tag/v2.0.0","assets":[{"name":"App-2.0.0.zip","browser_download_url":"https://github.com/gaddlyfr/App/releases/download/v2.0.0/App-2.0.0.zip"}]}"#
+        XCTAssertEqual(try GitHubReleaseFetcher.parse(Data(json.utf8)).downloadURL?.lastPathComponent, "App-2.0.0.zip")
+        let evil = #"{"tag_name":"v2.0.0","html_url":"https://github.com/x","assets":[{"name":"a.zip","browser_download_url":"https://evil.example/a.zip"}]}"#
+        XCTAssertNil(try GitHubReleaseFetcher.parse(Data(evil.utf8)).downloadURL)
+        XCTAssertFalse(UpdateInstaller.isTrustedDownload(URL(string: "http://github.com/a.zip")!))
+        XCTAssertTrue(UpdateInstaller.isTrustedDownload(URL(string: "https://objects.githubusercontent.com/a")!))
+    }
+}

@@ -6,6 +6,8 @@ struct AppRelease: Equatable, Sendable {
     let version: String
     let url: URL
     let publishedAt: Date?
+    /// Paczka .zip z aplikacją (z załączników wydania) — do instalacji jednym kliknięciem.
+    var downloadURL: URL? = nil
 }
 
 /// Porównywanie numerów wersji („v1.10.0” > „1.9.2”).
@@ -56,7 +58,11 @@ struct GitHubReleaseFetcher: ReleaseFetching {
             throw URLError(.cannotParseResponse)
         }
         let published = (json["published_at"] as? String).flatMap { ISO8601DateFormatter().date(from: $0) }
-        return AppRelease(version: tag, url: page, publishedAt: published)
+        let zip = (json["assets"] as? [[String: Any]] ?? [])
+            .first { ($0["name"] as? String)?.lowercased().hasSuffix(".zip") == true }
+            .flatMap { ($0["browser_download_url"] as? String).flatMap(URL.init(string:)) }
+            .flatMap { UpdateInstaller.isTrustedDownload($0) ? $0 : nil }
+        return AppRelease(version: tag, url: page, publishedAt: published, downloadURL: zip)
     }
 }
 
@@ -70,6 +76,7 @@ final class UpdateChecker {
     private(set) var isChecking = false
     private(set) var lastChecked: Date?
     private(set) var lastError: String?
+    private(set) var installState: UpdateInstaller.State = .idle
 
     var automaticChecks: Bool {
         didSet {
@@ -136,6 +143,29 @@ final class UpdateChecker {
         }
         lastChecked = Date()
         defaults.set(lastChecked, forKey: "lastUpdateCheck")
+    }
+
+    var canInstall: Bool { updateAvailable && latest?.downloadURL != nil }
+
+    /// Pobiera, sprawdza i instaluje nową wersję, a potem uruchamia aplikację ponownie.
+    func installUpdate() async {
+        guard let release = latest, let zip = release.downloadURL, installState.isIdleOrFailed else { return }
+        installState = .downloading
+        do {
+            let target = Bundle.main.bundleURL
+            let installed = try await UpdateInstaller.install(
+                from: zip,
+                expectedVersion: release.version,
+                bundleID: Bundle.main.bundleIdentifier ?? "",
+                target: target
+            ) { [weak self] state in
+                Task { @MainActor in self?.installState = state }
+            }
+            installState = .relaunching
+            UpdateInstaller.relaunch(installed)
+        } catch {
+            installState = .failed(error.localizedDescription)
+        }
     }
 
     func openReleasePage() {

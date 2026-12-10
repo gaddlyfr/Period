@@ -6,6 +6,7 @@ struct UpdateBanner: View {
 
     var body: some View {
         if checker.updateAvailable {
+            VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: Theme.Spacing.s) {
                 Image(systemName: "arrow.down.circle.fill")
                     .foregroundStyle(Theme.accentGradient)
@@ -13,9 +14,11 @@ struct UpdateBanner: View {
                     .font(.callout.weight(.medium))
                     .foregroundStyle(Theme.Colors.textPrimary)
                 Spacer()
-                Button("Pobierz") { checker.openReleasePage() }
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.small)
+                InstallButton(checker: checker)
+            }
+            if case let .failed(message) = checker.installState {
+                Text(message).font(.caption).foregroundStyle(.red)
+            }
             }
             .padding(Theme.Spacing.m)
             .background(RoundedRectangle(cornerRadius: 12).fill(Theme.Colors.accent.opacity(0.15)))
@@ -40,12 +43,15 @@ struct UpdateSettingsSection: View {
                     ProgressView().controlSize(.small)
                 }
                 if checker.updateAvailable {
-                    Button("Pobierz \(checker.latestVersionText)") { checker.openReleasePage() }
+                    InstallButton(checker: checker, compact: false)
                 }
                 Button("Sprawdź teraz") { Task { await checker.checkNow() } }
                     .disabled(checker.isChecking)
             }
-            Text("Sprawdzanie łączy się tylko z publicznym API GitHuba; nic nie jest pobierane ani instalowane samo.")
+            if case let .failed(message) = checker.installState {
+                Text(message).font(.caption).foregroundStyle(.red)
+            }
+            Text("Sprawdzanie łączy się tylko z publicznym API GitHuba. Aktualizacja instaluje się dopiero po kliknięciu „Zainstaluj” — stara wersja trafia do Kosza.")
                 .font(.caption2)
                 .foregroundStyle(Theme.Colors.textSecondary)
         }
@@ -56,5 +62,29 @@ struct UpdateSettingsSection: View {
         if checker.updateAvailable { return String(localized: "Dostępna nowa wersja: \(checker.latestVersionText) (masz \(checker.currentVersion)).") }
         if checker.latest != nil { return String(localized: "Masz najnowszą wersję (\(checker.currentVersion)).") }
         return String(localized: "Wersja \(checker.currentVersion)")
+    }
+}
+
+/// „Zainstaluj” (pobranie i podmiana jednym kliknięciem) albo „Pobierz” (strona wydania), gdy wydanie nie ma paczki.
+struct InstallButton: View {
+    let checker: UpdateChecker
+    var compact = true
+
+    var body: some View {
+        if !checker.installState.isIdleOrFailed {
+            HStack(spacing: 6) {
+                ProgressView().controlSize(.small)
+                Text(checker.installState.title).font(.caption)
+            }
+        } else if checker.canInstall {
+            Button(compact ? "Zainstaluj" : "Zainstaluj \(checker.latestVersionText)") { Task { await checker.installUpdate() } }
+                .buttonStyle(.borderedProminent)
+                .controlSize(compact ? .small : .regular)
+                .help(Text("Pobierze nową wersję, podmieni aplikację i uruchomi ją ponownie"))
+        } else {
+            Button(compact ? "Pobierz" : "Pobierz \(checker.latestVersionText)") { checker.openReleasePage() }
+                .buttonStyle(.borderedProminent)
+                .controlSize(compact ? .small : .regular)
+        }
     }
 }
