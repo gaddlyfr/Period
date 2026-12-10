@@ -61,12 +61,84 @@
         }
       }
     },
+    "%lld nieprzeczytane": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld unread"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld unread"
+                }
+              }
+            }
+          }
+        },
+        "pl": {
+          "variations": {
+            "plural": {
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld nieprzeczytane"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld nieprzeczytanych"
+                }
+              },
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld nieprzeczytana"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld nieprzeczytanej"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld procent": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "%lld percent"
+          }
+        }
+      }
+    },
+    "%lld. lekcja": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "lesson %lld"
+          }
+        }
+      }
+    },
+    "(bez tematu)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "(no subject)"
           }
         }
       }
@@ -211,6 +283,26 @@
         }
       }
     },
+    "Brak wiadomości.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No messages."
+          }
+        }
+      }
+    },
+    "Brak wpisów w terminarzu.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No entries in the schedule."
+          }
+        }
+      }
+    },
     "Cały plan": {
       "localizations": {
         "en": {
@@ -257,6 +349,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Later today"
+          }
+        }
+      }
+    },
+    "Dodaj notatkę…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add note…"
           }
         }
       }
@@ -347,6 +449,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Your password only goes to Librus and to the Keychain on this Mac. Period uses Librus's unofficial API — if Librus changes something, signing in may stop working for a while."
+          }
+        }
+      }
+    },
+    "Jutro: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tomorrow: %@"
+          }
+        }
+      }
+    },
+    "Jutro: sprawdziany i kartkówki (%lld)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tomorrow: tests and quizzes (%lld)"
+          }
+        }
+      }
+    },
+    "Kartkówka": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quiz"
+          }
+        }
+      }
+    },
+    "Kiedy": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When"
           }
         }
       }
@@ -501,6 +643,16 @@
         }
       }
     },
+    "Nie udało się pobrać wiadomości. Otwórz skrzynkę w przeglądarce.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't download messages. Open the inbox in your browser."
+          }
+        }
+      }
+    },
     "Nie udało się sprawdzić aktualizacji.": {
       "localizations": {
         "en": {
@@ -527,6 +679,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Not signed in"
+          }
+        }
+      }
+    },
+    "Notatka: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Note: %@"
+          }
+        }
+      }
+    },
+    "Nowe wiadomości w Librusie: %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New Librus messages: %lld"
+          }
+        }
+      }
+    },
+    "Nowy wpis: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New entry: %@"
           }
         }
       }
@@ -571,6 +753,46 @@
         }
       }
     },
+    "Ogłoszenia": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Announcements"
+          }
+        }
+      }
+    },
+    "Ogłoszenie": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Announcement"
+          }
+        }
+      }
+    },
+    "Ogłoszenie: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Announcement: %@"
+          }
+        }
+      }
+    },
+    "Otwórz skrzynkę": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open inbox"
+          }
+        }
+      }
+    },
     "Pasek menu i powiadomienia": {
       "localizations": {
         "en": {
@@ -592,11 +814,22 @@
       }
     },
     "Period nie jest powiązany z Librusem ani Synergią. Korzysta z nieoficjalnego API, bez telemetrii. Dane logowania i plan trafiają tylko do serwerów Librusa; poza tym aplikacja łączy się wyłącznie z GitHubem, żeby sprawdzić aktualizacje (można wyłączyć).": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Period isn't affiliated with Librus or Synergia. It uses an unofficial API, with no telemetry. Your sign-in details and timetable only go to Librus's servers; apart from that the app only contacts GitHub to check for updates (can be turned off)."
+          }
+        }
+      }
+    },
+    "Period nie jest powiązany z Librusem ani Synergią. Korzysta z nieoficjalnego API, bez telemetrii. Dane logowania, plan i wiadomości trafiają tylko do serwerów Librusa; poza tym aplikacja łączy się wyłącznie z GitHubem, żeby sprawdzić aktualizacje (można wyłączyć).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Period is not affiliated with Librus or Synergia. It uses an unofficial API, with no telemetry. Your login, timetable and messages go only to Librus servers; otherwise the app only connects to GitHub to check for updates (can be turned off)."
           }
         }
       }
@@ -642,11 +875,22 @@
       }
     },
     "Plan odświeża się co 30 minut i po wybudzeniu Maca. Ostatnio pobrany plan działa też bez internetu.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "The timetable refreshes every 30 minutes and when the Mac wakes. The last downloaded timetable also works offline."
+          }
+        }
+      }
+    },
+    "Plan, terminarz i wiadomości odświeżają się co 30 minut i po wybudzeniu Maca. Ostatnio pobrane dane działają też bez internetu. Notatkę do lekcji dodasz prawym przyciskiem na lekcji w planie.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The timetable, schedule and messages refresh every 30 minutes and when your Mac wakes. The last downloaded data also works offline. Right-click a lesson in the plan to add a note."
           }
         }
       }
@@ -681,6 +925,16 @@
         }
       }
     },
+    "Poczta": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mail"
+          }
+        }
+      }
+    },
     "Pokazuj odliczanie (weekend, święta, ferie, wakacje)": {
       "localizations": {
         "en": {
@@ -711,12 +965,32 @@
         }
       }
     },
+    "Powiadamiaj o nowych sprawdzianach, ogłoszeniach i wiadomościach": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notify about new tests, announcements and messages"
+          }
+        }
+      }
+    },
     "Powiadamiaj o nowych zastępstwach i odwołanych lekcjach": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Notify me about new substitutions and canceled lessons"
+          }
+        }
+      }
+    },
+    "Przed lekcją: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Before the lesson: %@"
           }
         }
       }
@@ -751,12 +1025,32 @@
         }
       }
     },
+    "Przy każdej lekcji": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every lesson"
+          }
+        }
+      }
+    },
     "Przypomnienie przed lekcją": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Reminder before a lesson"
+          }
+        }
+      }
+    },
+    "Przypomnienie przyjdzie 10 minut przed lekcją.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You'll get a reminder 10 minutes before the lesson."
           }
         }
       }
@@ -797,6 +1091,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Checking only contacts GitHub's public API; nothing is downloaded or installed automatically."
+          }
+        }
+      }
+    },
+    "Sprawdzian": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Test"
           }
         }
       }
@@ -851,12 +1155,42 @@
         }
       }
     },
+    "Terminarz": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schedule"
+          }
+        }
+      }
+    },
+    "Terminarz jest niedostępny dla tego konta.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The schedule isn't available for this account."
+          }
+        }
+      }
+    },
     "Tryb demo — przykładowy plan": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Demo mode — sample timetable"
+          }
+        }
+      }
+    },
+    "Tylko na tę lekcję": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This lesson only"
           }
         }
       }
@@ -877,6 +1211,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Settings"
+          }
+        }
+      }
+    },
+    "Usuń notatkę": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete note"
+          }
+        }
+      }
+    },
+    "Usuń: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete: %@"
           }
         }
       }
@@ -931,12 +1285,52 @@
         }
       }
     },
+    "Wiadomości": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Messages"
+          }
+        }
+      }
+    },
+    "Wiadomość od: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Message from: %@"
+          }
+        }
+      }
+    },
+    "Wieczorem przypominaj o jutrzejszych sprawdzianach": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Evening reminder about tomorrow's tests"
+          }
+        }
+      }
+    },
     "Wpisz login i hasło.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Enter your login and password."
+          }
+        }
+      }
+    },
+    "Wydarzenie": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Event"
           }
         }
       }
@@ -1031,6 +1425,16 @@
         }
       }
     },
+    "Zadanie domowe": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Homework"
+          }
+        }
+      }
+    },
     "Zakończ": {
       "localizations": {
         "en": {
@@ -1101,6 +1505,16 @@
         }
       }
     },
+    "Zapisz": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save"
+          }
+        }
+      }
+    },
     "Zastępstwo": {
       "localizations": {
         "en": {
@@ -1141,6 +1555,46 @@
         }
       }
     },
+    "dziś": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "today"
+          }
+        }
+      }
+    },
+    "jutro": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tomorrow"
+          }
+        }
+      }
+    },
+    "np. przynieść cyrkiel": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "e.g. bring a compass"
+          }
+        }
+      }
+    },
+    "o %lld:00": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "at %lld:00"
+          }
+        }
+      }
+    },
     "s. %@": {
       "localizations": {
         "en": {
@@ -1167,6 +1621,58 @@
           "stringUnit": {
             "state": "translated",
             "value": "for %@"
+          }
+        }
+      }
+    },
+    "za %lld dni": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "in %lld day"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "in %lld days"
+                }
+              }
+            }
+          }
+        },
+        "pl": {
+          "variations": {
+            "plural": {
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "za %lld dni"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "za %lld dni"
+                }
+              },
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "za %lld dzień"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "za %lld dnia"
+                }
+              }
+            }
           }
         }
       }

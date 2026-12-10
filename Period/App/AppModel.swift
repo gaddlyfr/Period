@@ -22,6 +22,10 @@ final class AppModel {
     /// Zegar odświeżany co 15 s — od niego zależy pasek menu.
     private(set) var now = Date()
     var selectedDayKey = SchoolCalendar.dayKey(Date())
+    /// Terminarz, ogłoszenia i wiadomości (1.4.0).
+    private(set) var schoolData = SchoolData()
+    /// Notatki do lekcji (1.4.0).
+    private(set) var notes: [LessonNote] = []
 
     // Ustawienia
     var notifyChanges: Bool { didSet { defaults.set(notifyChanges, forKey: "notifyChanges") } }
@@ -31,6 +35,12 @@ final class AppModel {
     var showCountdowns: Bool { didSet { defaults.set(showCountdowns, forKey: "showCountdowns") } }
     /// Początek ferii zimowych (różny w województwach) — ustawiany ręcznie.
     var winterBreakStart: Date? { didSet { defaults.set(winterBreakStart, forKey: "winterBreakStart") } }
+    /// Wieczorne przypomnienie o jutrzejszych sprawdzianach (godzina; nil = wyłączone).
+    var eveningReminderHour: Int? {
+        didSet { defaults.set(eveningReminderHour ?? -1, forKey: "eveningReminderHour"); Task { await scheduleSchoolNotifications() } }
+    }
+    /// Powiadomienia o nowych wpisach w terminarzu, ogłoszeniach i wiadomościach.
+    var notifySchoolNews: Bool { didSet { defaults.set(notifySchoolNews, forKey: "notifySchoolNews") } }
     /// Zapamiętaj hasło w Pęku kluczy i loguj automatycznie po każdym uruchomieniu.
     private(set) var rememberPassword: Bool
     /// Ostatnio używany login (bez hasła) — podpowiedź w formularzu.
@@ -43,6 +53,8 @@ final class AppModel {
     @ObservationIgnored private let cache: TimetableCache
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let notifier = Notifier()
+    @ObservationIgnored private let schoolCache: SchoolDataCache
+    @ObservationIgnored private let notesStore: NotesStore
     @ObservationIgnored private var librus: LibrusClient?
     @ObservationIgnored private var clockTimer: Timer?
     @ObservationIgnored private var refreshTimer: Timer?
@@ -54,12 +66,20 @@ final class AppModel {
         ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
     }
 
-    init(keychain: KeychainStore = KeychainStore(), cache: TimetableCache = TimetableCache(), defaults: UserDefaults = .standard) {
+    init(keychain: KeychainStore = KeychainStore(), cache: TimetableCache = TimetableCache(), defaults: UserDefaults = .standard,
+         schoolCache: SchoolDataCache = SchoolDataCache(), notesStore: NotesStore = NotesStore()) {
         // Dane sprzed zmiany nazwy aplikacji — tylko w prawdziwej aplikacji, przed odczytem ustawień.
         if defaults === UserDefaults.standard && !Self.isRunningTests { LegacyMigration.runAll() }
         self.keychain = keychain
         self.cache = cache
         self.defaults = defaults
+        self.schoolCache = schoolCache
+        self.notesStore = notesStore
+        let storedHour = defaults.object(forKey: "eveningReminderHour") as? Int ?? 19
+        eveningReminderHour = storedHour >= 0 ? storedHour : nil
+        notifySchoolNews = defaults.object(forKey: "notifySchoolNews") as? Bool ?? true
+        schoolData = schoolCache.load() ?? SchoolData()
+        notes = NotesStore.pruned(notesStore.load(), today: SchoolCalendar.dayKey(Date()))
         notifyChanges = defaults.object(forKey: "notifyChanges") as? Bool ?? true
         reminderMinutes = defaults.object(forKey: "reminderMinutes") as? Int ?? 0
         showCountdown = defaults.object(forKey: "showCountdown") as? Bool ?? true
@@ -179,6 +199,7 @@ final class AppModel {
         defaults.set(true, forKey: "demoMode")
         mode = .demo
         lessons = []
+        schoolData = SchoolData()
         errorMessage = nil
         Task { await refresh() }
     }
@@ -191,6 +212,8 @@ final class AppModel {
         savedLogin = nil
         defaults.removeObject(forKey: "lastLogin")
         cache.clear()
+        schoolCache.clear()
+        schoolData = SchoolData()
         if !Self.isRunningTests { notifier.removeAll() }
         defaults.set(false, forKey: "demoMode")
         librus = nil
@@ -223,6 +246,7 @@ final class AppModel {
             }
             await scheduleReminders()
             if !availableDays.contains(selectedDayKey) { selectedDayKey = defaultDayKey() }
+            await refreshSchoolData(provider: provider)
         } catch {
             // Zostawiamy ostatni plan z pamięci podręcznej i pokazujemy błąd.
             errorMessage = error.localizedDescription
@@ -235,6 +259,68 @@ final class AppModel {
                 errorMessage = String(localized: "Pęk kluczy nie udostępnił zapisanego hasła. Wpisz je ponownie — jeśli macOS zapyta o dostęp, kliknij „Zawsze pozwalaj”.")
             }
         }
+    }
+
+    /// Terminarz, ogłoszenia i wiadomości — po planie; błąd tej części nie psuje planu.
+    private func refreshSchoolData(provider: TimetableProviding) async {
+        var fetched = await provider.fetchSchoolData()
+        // Gdy część chwilowo niedostępna — zostawiamy poprzednie dane zamiast pustej listy.
+        if !fetched.eventsAvailable && !schoolData.events.isEmpty { fetched.events = schoolData.events }
+        if !fetched.messagesAvailable && !schoolData.messages.isEmpty { fetched.messages = schoolData.messages }
+        let news = SchoolData.newItems(previous: schoolData, current: fetched)
+        schoolData = fetched
+        schoolCache.save(fetched)
+        if notifySchoolNews, mode != .demo, !Self.isRunningTests {
+            notifier.announce(events: news.events, notices: news.notices, messages: news.messages)
+        }
+        await scheduleSchoolNotifications()
+    }
+
+    private func scheduleSchoolNotifications() async {
+        guard !Self.isRunningTests else { return }
+        await notifier.scheduleEveningReminders(for: schoolData.events, hour: eveningReminderHour)
+        await notifier.scheduleNoteReminders(lessons: lessons, notes: notes)
+    }
+
+    func setNotifySchoolNews(_ enabled: Bool) {
+        notifySchoolNews = enabled
+        if enabled { Task { _ = await notifier.requestAuthorization() } }
+    }
+
+    // MARK: Terminarz i notatki
+
+    func events(on dayKey: String) -> [SchoolEvent] { schoolData.events(on: dayKey) }
+
+    func events(for lesson: Lesson) -> [SchoolEvent] {
+        schoolData.events(on: lesson.dayKey).filter { event in
+            if let no = event.lessonNo { return no == lesson.lessonNo }
+            return event.subject.map { $0.caseInsensitiveCompare(lesson.subject) == .orderedSame } ?? false
+        }
+    }
+
+    func notes(for lesson: Lesson) -> [LessonNote] { notes.filter { $0.applies(to: lesson) } }
+
+    /// Dodaje notatkę: jednorazową (tylko na tę lekcję) albo stałą (każda lekcja przedmiotu).
+    func addNote(_ text: String, for lesson: Lesson, oneTime: Bool) {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        notes.append(LessonNote(subject: lesson.subject, text: trimmed, dayKey: oneTime ? lesson.dayKey : nil))
+        notesChanged()
+        Task { _ = await notifier.requestAuthorization() }
+    }
+
+    func removeNote(_ note: LessonNote) {
+        notes.removeAll { $0.id == note.id }
+        notesChanged()
+    }
+
+    private func notesChanged() {
+        notesStore.save(notes)
+        Task { await scheduleSchoolNotifications() }
+    }
+
+    func openInbox() {
+        NSWorkspace.shared.open(LibrusMessage.inboxURL)
     }
 
     private func scheduleReminders() async {

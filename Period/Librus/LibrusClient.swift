@@ -32,6 +32,8 @@ enum LibrusError: LocalizedError, Equatable {
 protocol TimetableProviding: Sendable {
     /// Lekcje z podanych tygodni (daty = poniedziałki).
     func fetchLessons(weekStarts: [Date]) async throws -> [Lesson]
+    /// Terminarz, ogłoszenia i wiadomości. Błędy poszczególnych części nie przerywają pobierania.
+    func fetchSchoolData() async -> SchoolData
 }
 
 /// Odpowiedź na wysłanie formularza logowania: `{"status":"ok","goTo":"/OAuth/Authorization/2FA?client_id=46"}`.
@@ -106,6 +108,53 @@ actor LibrusClient: TimetableProviding {
         }
         if !anyPublished { throw LibrusError.timetableNotPublished }
         return lessons
+    }
+
+    // MARK: Terminarz, ogłoszenia, wiadomości
+
+    static let messagesInit = URL(string: "https://synergia.librus.pl/wiadomosci3")!
+    static let messagesAPI = URL(string: "https://wiadomosci.librus.pl/api/")!
+    private var messagesInitialized = false
+
+    func fetchSchoolData() async -> SchoolData {
+        var result = SchoolData()
+        let subjects = (try? await currentLookups())?.subjects ?? [:]
+
+        // Terminarz: HomeWorks/ + kategorie (sprawdzian, kartkówka…).
+        do {
+            let categories = (try? await gatewayGET("HomeWorks/Categories")).map(SchoolDataParser.parseCategories) ?? [:]
+            result.events = try SchoolDataParser.parseEvents(try await gatewayGET("HomeWorks/"), categories: categories, subjects: subjects)
+        } catch {
+            result.eventsAvailable = false
+        }
+
+        // Ogłoszenia szkoły.
+        if let data = try? await gatewayGET("SchoolNotices"), let notices = try? SchoolDataParser.parseNotices(data) {
+            result.notices = notices
+        }
+
+        // Wiadomości: osobny serwis na tych samych ciasteczkach sesji; najpierw wejście przez Synergię.
+        do {
+            if !messagesInitialized {
+                _ = try await followRedirects(request(Self.messagesInit))
+                messagesInitialized = true
+            }
+            let listURL = Self.messagesAPI.appending(path: "inbox/messages").appending(queryItems: [
+                URLQueryItem(name: "page", value: "1"), URLQueryItem(name: "limit", value: "20"),
+            ])
+            let (data, response) = try await send(request(listURL, referer: Self.messagesInit))
+            guard response.statusCode == 200 else { throw LibrusError.unexpectedStatus(response.statusCode) }
+            result.messages = try SchoolDataParser.parseMessages(data)
+            if let (countData, countResponse) = try? await send(request(Self.messagesAPI.appending(path: "inbox/unreadMessagesCount"))),
+               countResponse.statusCode == 200 {
+                result.unreadMessages = SchoolDataParser.parseUnreadCount(countData)
+            }
+        } catch {
+            messagesInitialized = false
+            result.messagesAvailable = false
+        }
+        result.fetchedAt = Date()
+        return result
     }
 
     /// Słowniki przedmiotów, nauczycieli, sal i grup — odświeżane raz dziennie.
@@ -353,6 +402,7 @@ actor LibrusClient: TimetableProviding {
         }
         lookups = nil
         lookupsFetchedAt = nil
+        messagesInitialized = false
     }
 
     // MARK: HTTP

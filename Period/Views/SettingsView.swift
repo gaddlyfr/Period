@@ -65,6 +65,17 @@ struct SettingsView: View {
                     Text("5 min").tag(5)
                     Text("10 min").tag(10)
                 }
+                Toggle("Powiadamiaj o nowych sprawdzianach, ogłoszeniach i wiadomościach", isOn: Binding(
+                    get: { model.notifySchoolNews },
+                    set: { model.setNotifySchoolNews($0) }
+                ))
+                Picker("Wieczorem przypominaj o jutrzejszych sprawdzianach", selection: Binding(
+                    get: { model.eveningReminderHour ?? -1 },
+                    set: { model.eveningReminderHour = $0 >= 0 ? $0 : nil }
+                )) {
+                    Text("Wyłączone").tag(-1)
+                    ForEach([17, 18, 19, 20, 21], id: \.self) { Text("o \($0):00").tag($0) }
+                }
                 Toggle("Pokazuj odliczanie (weekend, święta, ferie, wakacje)", isOn: $model.showCountdowns)
                 HStack {
                     Toggle("Ferie zimowe od:", isOn: Binding(
@@ -86,7 +97,7 @@ struct SettingsView: View {
                     get: { model.launchAtLogin },
                     set: { model.setLaunchAtLogin($0) }
                 ))
-                Text("Plan odświeża się co 30 minut i po wybudzeniu Maca. Ostatnio pobrany plan działa też bez internetu.")
+                Text("Plan, terminarz i wiadomości odświeżają się co 30 minut i po wybudzeniu Maca. Ostatnio pobrane dane działają też bez internetu. Notatkę do lekcji dodasz prawym przyciskiem na lekcji w planie.")
                     .font(.caption)
                     .foregroundStyle(Theme.Colors.textSecondary)
             }
@@ -98,7 +109,7 @@ struct SettingsView: View {
             }
             .card()
 
-            Text("Period nie jest powiązany z Librusem ani Synergią. Korzysta z nieoficjalnego API, bez telemetrii. Dane logowania i plan trafiają tylko do serwerów Librusa; poza tym aplikacja łączy się wyłącznie z GitHubem, żeby sprawdzić aktualizacje (można wyłączyć).")
+            Text("Period nie jest powiązany z Librusem ani Synergią. Korzysta z nieoficjalnego API, bez telemetrii. Dane logowania, plan i wiadomości trafiają tylko do serwerów Librusa; poza tym aplikacja łączy się wyłącznie z GitHubem, żeby sprawdzić aktualizacje (można wyłączyć).")
                 .font(.caption)
                 .foregroundStyle(Theme.Colors.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)

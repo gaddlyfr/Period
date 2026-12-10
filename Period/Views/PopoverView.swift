@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Zakładki okienka — każda ma rozsądną wysokość, więc okienko nie zasłania Docka.
 enum PopoverTab: String, CaseIterable, Identifiable {
-    case now, plan, countdown
+    case now, plan, agenda, inbox, countdown
 
     var id: String { rawValue }
 
@@ -10,6 +10,8 @@ enum PopoverTab: String, CaseIterable, Identifiable {
         switch self {
         case .now: "Teraz"
         case .plan: "Plan"
+        case .agenda: "Terminarz"
+        case .inbox: "Poczta"
         case .countdown: "Odliczanie"
         }
     }
@@ -18,6 +20,8 @@ enum PopoverTab: String, CaseIterable, Identifiable {
         switch self {
         case .now: "clock.fill"
         case .plan: "calendar"
+        case .agenda: "list.bullet.clipboard"
+        case .inbox: "envelope.fill"
         case .countdown: "hourglass"
         }
     }
@@ -32,7 +36,7 @@ struct PopoverView: View {
     static let planListMaxHeight: CGFloat = 330
 
     private var visibleTabs: [PopoverTab] {
-        model.showCountdowns ? PopoverTab.allCases : [.now, .plan]
+        model.showCountdowns ? PopoverTab.allCases : [.now, .plan, .agenda, .inbox]
     }
 
     var body: some View {
@@ -45,7 +49,7 @@ struct PopoverView: View {
                 TabBar(tabs: visibleTabs, selection: Binding(
                     get: { visibleTabs.contains(tab) ? tab : .now },
                     set: { tab = $0 }
-                ))
+                ), badge: model.schoolData.unreadMessages ?? model.schoolData.messages.filter { !$0.isRead }.count)
                 Group {
                     switch visibleTabs.contains(tab) ? tab : .now {
                     case .now:
@@ -58,8 +62,12 @@ struct PopoverView: View {
                         }
                         .frame(maxHeight: Self.planListMaxHeight)
                         .fixedSize(horizontal: false, vertical: true)
+                    case .agenda:
+                        AgendaView()
+                    case .inbox:
+                        InboxView()
                     case .countdown:
-                        if model.countdowns.isEmpty {
+                        if model.countdowns.isEmpty && model.schoolData.upcomingAssessments(from: model.now).isEmpty {
                             Text("Brak odliczań.")
                                 .foregroundStyle(Theme.Colors.textSecondary)
                         } else {
@@ -88,7 +96,7 @@ struct PopoverView: View {
             footer
         }
         .padding(Theme.Spacing.l)
-        .frame(width: 380)
+        .frame(width: 430)
         .background(Theme.Colors.background)
         .tint(Theme.Colors.accent)
         .onAppear { model.selectedDayKey = model.defaultDayKey() }
@@ -217,6 +225,22 @@ struct NowCard: View {
     }
 
     private func details(_ lesson: Lesson) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            detailsRow(lesson)
+            ForEach(model.events(for: lesson)) { event in
+                Label(event.content.isEmpty ? event.title : "\(event.title): \(event.content)", systemImage: event.kind.symbol)
+                    .font(.callout.weight(.semibold))
+                    .foregroundStyle(event.kind.isAssessment ? Theme.Colors.error : Theme.Colors.accentLight)
+            }
+            ForEach(model.notes(for: lesson)) { note in
+                Label(note.text, systemImage: "note.text")
+                    .font(.callout)
+                    .foregroundStyle(Theme.Colors.warning)
+            }
+        }
+    }
+
+    private func detailsRow(_ lesson: Lesson) -> some View {
         HStack(spacing: Theme.Spacing.m) {
             if let room = lesson.classroom {
                 Label(room, systemImage: "door.left.hand.open")
@@ -307,9 +331,11 @@ struct LessonList: View {
 }
 
 struct LessonRow: View {
+    @Environment(AppModel.self) private var model
     let lesson: Lesson
     let isCurrent: Bool
     let isPast: Bool
+    @State private var editingNote = false
 
     var body: some View {
         HStack(alignment: .top, spacing: Theme.Spacing.m) {
@@ -333,6 +359,22 @@ struct LessonRow: View {
                     .font(.caption)
                     .foregroundStyle(Theme.Colors.textSecondary)
                     .lineLimit(2)
+                ForEach(model.events(for: lesson)) { event in
+                    Label(event.content.isEmpty ? event.kind.title : "\(event.category?.capitalizedFirst ?? event.kind.title): \(event.content)",
+                          systemImage: event.kind.symbol)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(event.kind.isAssessment ? Theme.Colors.error : Theme.Colors.accentLight)
+                        .lineLimit(2)
+                }
+                ForEach(model.notes(for: lesson)) { note in
+                    Label(note.text, systemImage: note.isOneTime ? "note.text" : "pin.fill")
+                        .font(.caption)
+                        .foregroundStyle(Theme.Colors.warning)
+                        .lineLimit(2)
+                        .contextMenu {
+                            Button("Usuń notatkę", role: .destructive) { model.removeNote(note) }
+                        }
+                }
             }
             Spacer(minLength: Theme.Spacing.s)
             VStack(alignment: .trailing, spacing: 2) {
@@ -350,7 +392,19 @@ struct LessonRow: View {
         .padding(.vertical, Theme.Spacing.s)
         .background(isCurrent ? Theme.Colors.accent.opacity(0.12) : .clear)
         .opacity(isPast && !isCurrent ? 0.5 : 1)
-        .accessibilityElement(children: .combine)
+        .contentShape(Rectangle())
+        .contextMenu {
+            Button("Dodaj notatkę…") { editingNote = true }
+            ForEach(model.notes(for: lesson)) { note in
+                Button("Usuń: \(note.text)", role: .destructive) { model.removeNote(note) }
+            }
+        }
+        .popover(isPresented: $editingNote, arrowEdge: .leading) {
+            NoteEditor(lesson: lesson) { text, oneTime in
+                model.addNote(text, for: lesson, oneTime: oneTime)
+                editingNote = false
+            }
+        }
     }
 
     private var roomChanged: Bool {
@@ -441,6 +495,23 @@ struct CountdownCard: View {
                 .font(.caption.weight(.semibold))
                 .textCase(.uppercase)
                 .foregroundStyle(Theme.Colors.accentLight)
+            ForEach(model.schoolData.upcomingAssessments(from: model.now)) { event in
+                HStack(spacing: Theme.Spacing.s) {
+                    Image(systemName: event.kind.symbol)
+                        .foregroundStyle(Theme.Colors.error)
+                        .frame(width: 20)
+                        .accessibilityHidden(true)
+                    Text(event.title)
+                        .foregroundStyle(Theme.Colors.textPrimary)
+                        .lineLimit(1)
+                    Spacer()
+                    Text(AgendaView.relativeDay(event.dayKey, now: model.now))
+                        .font(.callout.weight(.semibold))
+                        .foregroundStyle(Theme.Colors.textPrimary)
+                }
+                .font(.callout)
+                .accessibilityElement(children: .combine)
+            }
             ForEach(model.countdowns) { countdown in
                 HStack(spacing: Theme.Spacing.s) {
                     Image(systemName: countdown.symbol)
@@ -467,6 +538,7 @@ struct CountdownCard: View {
 struct TabBar: View {
     let tabs: [PopoverTab]
     @Binding var selection: PopoverTab
+    var badge: Int?
 
     var body: some View {
         HStack(spacing: 4) {
@@ -475,7 +547,20 @@ struct TabBar: View {
                 Button {
                     withAnimation(Theme.spring) { selection = tab }
                 } label: {
-                    Label(tab.title, systemImage: tab.symbol)
+                    VStack(spacing: 2) {
+                        Image(systemName: tab.symbol)
+                            .overlay(alignment: .topTrailing) {
+                                if tab == .inbox, let unread = badge, unread > 0 {
+                                    Text("\(unread)")
+                                        .font(.system(size: 9, weight: .bold))
+                                        .padding(.horizontal, 3)
+                                        .background(Capsule().fill(Theme.Colors.error))
+                                        .foregroundStyle(.white)
+                                        .offset(x: 10, y: -6)
+                                }
+                            }
+                        Text(tab.title).font(.caption)
+                    }
                         .font(.callout.weight(selected ? .semibold : .regular))
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 7)

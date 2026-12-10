@@ -11,6 +11,7 @@ final class FakeLibrus: URLProtocol {
     static var expireSessionOnFirstTimetable = false
     static var refreshWorks = true
     static var timetableData = Data()
+    static var messagesStatus = 200
 
     /// Jak kończy się logowanie po formularzu.
     enum ChainMode {
@@ -166,6 +167,12 @@ final class FakeLibrus: URLProtocol {
             case "Users": data = Data(#"{"Users":[{"Id":"100","FirstName":"Anna","LastName":"Nowak"}]}"#.utf8)
             case "Classrooms": data = Data(#"{"Classrooms":[{"Id":"5","Symbol":"12"}]}"#.utf8)
             case "VirtualClasses": status = 403
+            case "HomeWorks/Categories":
+                data = Data(#"{"Categories":[{"Id":"1","Name":"sprawdzian"},{"Id":"2","Name":"kartkówka"}]}"#.utf8)
+            case "HomeWorks/", "HomeWorks":
+                data = Data(#"{"HomeWorks":[{"Id":77,"Content":"Funkcje","Date":"2026-12-09","Category":{"Id":"1"},"LessonNo":"3","Subject":{"Id":"10"},"AddDate":"2026-12-01 10:00:00"},{"Id":78,"Content":"","Date":"2026-12-10","Category":{"Id":"2"}}]}"#.utf8)
+            case "SchoolNotices":
+                data = Data(#"{"SchoolNotices":[{"Id":"n1","Subject":"Apel","Content":"<p>Apel o&nbsp;9:00</p>","CreationDate":"2026-12-08 08:00:00","WasRead":false}]}"#.utf8)
             case _ where !(Self.storage?.cookies(for: URL(string: "https://synergia.librus.pl")!)?.contains { $0.name == "oauth_token" } ?? false) && !Self.gatewaySessionValid:
                 status = 401
             case "Timetables":
@@ -180,6 +187,14 @@ final class FakeLibrus: URLProtocol {
                 }
             default: status = 404
             }
+        case ("synergia.librus.pl", "/wiadomosci3"):
+            data = Data("<html>wiadomości</html>".utf8)
+        case ("wiadomosci.librus.pl", "/api/inbox/messages"):
+            status = Self.messagesStatus
+            let body = Data("Proszę o zgody.".utf8).base64EncodedString()
+            data = Data(#"{"data":[{"messageId":"m9","senderFirstName":"Anna","senderLastName":"Nowak","topic":"Wycieczka","content":"\#(body)","sendDate":"2026-12-08 12:00:00","readDate":null,"isAnyFileAttached":true}]}"#.utf8)
+        case ("wiadomosci.librus.pl", "/api/inbox/unreadMessagesCount"):
+            data = Data(#"{"data":{"inbox":4,"notes":0}}"#.utf8)
         default:
             status = 404
         }
@@ -208,6 +223,7 @@ final class LibrusClientFlowTests: XCTestCase {
         FakeLibrus.gatewaySessionValid = false
         FakeLibrus.performLoginHits = 0
         FakeLibrus.grantBody = ""
+        FakeLibrus.messagesStatus = 200
         FakeLibrus.timetableData = Data(#"""
         {"Timetable":{"2026-12-07":[[],[{"LessonNo":"1","HourFrom":"08:00","HourTo":"08:45","Subject":{"Id":"10"},"Teacher":{"Id":"100"},"Classroom":{"Id":"5"},"IsCanceled":false,"IsSubstitutionClass":false}]]}}
         """#.utf8)
@@ -404,5 +420,40 @@ final class HTMLHintsTests: XCTestCase {
         XCTAssertTrue(summary.contains("tytuł: „Librus Rodzina”"))
         XCTAssertTrue(summary.contains("dalej GET api.librus.pl/OAuth/Authorization/Grant"))
         XCTAssertFalse(summary.contains("SECRET"))
+    }
+
+}
+
+extension LibrusClientFlowTests {
+    func testFetchSchoolData() async throws {
+        let librus = client()
+        _ = try await librus.fetchLessons(weekStarts: [monday])
+        let data = await librus.fetchSchoolData()
+        XCTAssertTrue(data.eventsAvailable)
+        XCTAssertEqual(data.events.map(\.id), ["77", "78"])
+        XCTAssertEqual(data.events[0].kind, .test)
+        XCTAssertEqual(data.events[0].subject, "Matematyka")
+        XCTAssertEqual(data.events[0].lessonNo, 3)
+        XCTAssertEqual(data.events[1].kind, .quiz)
+        XCTAssertEqual(data.notices.first?.content, "Apel o 9:00")
+        XCTAssertTrue(data.messagesAvailable)
+        XCTAssertEqual(data.messages.first?.sender, "Anna Nowak")
+        XCTAssertEqual(data.messages.first?.preview, "Proszę o zgody.")
+        XCTAssertEqual(data.messages.first?.isRead, false)
+        XCTAssertEqual(data.unreadMessages, 4)
+        // Wiadomości: najpierw wejście przez Synergię.
+        let paths = FakeLibrus.log.map { ($0.url.host ?? "") + $0.url.path }
+        let initIndex = try XCTUnwrap(paths.firstIndex(of: "synergia.librus.pl/wiadomosci3"))
+        let listIndex = try XCTUnwrap(paths.firstIndex(of: "wiadomosci.librus.pl/api/inbox/messages"))
+        XCTAssertLessThan(initIndex, listIndex)
+    }
+
+    func testMessagesFailureDoesNotBreakAgenda() async throws {
+        FakeLibrus.messagesStatus = 401
+        let librus = client()
+        _ = try await librus.fetchLessons(weekStarts: [monday])
+        let data = await librus.fetchSchoolData()
+        XCTAssertFalse(data.messagesAvailable)
+        XCTAssertEqual(data.events.count, 2)
     }
 }

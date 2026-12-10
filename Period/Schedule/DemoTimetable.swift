@@ -68,4 +68,33 @@ struct DemoTimetable: TimetableProviding {
         }
         return result
     }
+
+    func fetchSchoolData() async -> SchoolData {
+        let calendar = SchoolCalendar.calendar
+        let monday = SchoolCalendar.weekStart(for: reference)
+        func day(_ offset: Int) -> String { SchoolCalendar.dayKey(calendar.date(byAdding: .day, value: offset, to: monday) ?? monday) }
+        var data = SchoolData()
+        data.events = [
+            SchoolEvent(id: "d1", dayKey: day(2), lessonNo: 3, subject: "Fizyka", category: "sprawdzian", kind: .test,
+                        content: "Dynamika — zasady Newtona", addedAt: nil),
+            SchoolEvent(id: "d2", dayKey: day(3), lessonNo: 3, subject: "Matematyka", category: "kartkówka", kind: .quiz,
+                        content: "Funkcja kwadratowa", addedAt: nil),
+            SchoolEvent(id: "d3", dayKey: day(8), lessonNo: 2, subject: "Język angielski", category: "sprawdzian", kind: .test,
+                        content: "Unit 5", addedAt: nil),
+            SchoolEvent(id: "d4", dayKey: day(4), lessonNo: 2, subject: "Biologia", category: "zadanie domowe", kind: .homework,
+                        content: "Notatka o fotosyntezie", addedAt: nil),
+        ]
+        data.notices = [
+            SchoolNotice(id: "n1", subject: "Dzień otwarty szkoły", content: "Zapraszamy w sobotę od 10:00.", date: reference, wasRead: false),
+        ]
+        data.messages = [
+            LibrusMessage(id: "m1", sender: "Anna Nowak", topic: "Wycieczka do Krakowa", preview: "Proszę o zgody do piątku.",
+                          date: reference, isRead: false, hasAttachment: true),
+            LibrusMessage(id: "m2", sender: "Sekretariat", topic: "Legitymacje", preview: "Do odbioru w sekretariacie.",
+                          date: reference.addingTimeInterval(-86_400 * 2), isRead: true, hasAttachment: false),
+        ]
+        data.unreadMessages = 1
+        data.fetchedAt = Date()
+        return data
+    }
 }
