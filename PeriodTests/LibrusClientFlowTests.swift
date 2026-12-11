@@ -12,6 +12,7 @@ final class FakeLibrus: URLProtocol {
     static var refreshWorks = true
     static var timetableData = Data()
     static var messagesStatus = 200
+    static var messagesRequireSessionRenewal = false
     static var messagesInitStatus = 200
     static var noticesStatus = 200
 
@@ -194,7 +195,8 @@ final class FakeLibrus: URLProtocol {
             status = Self.messagesInitStatus
             data = Data("<html>wiadomości</html>".utf8)
         case ("wiadomosci.librus.pl", "/api/inbox/messages"):
-            status = Self.messagesStatus
+            status = Self.messagesRequireSessionRenewal && !Self.log.contains { $0.url.path == "/refreshToken" }
+                ? 401 : Self.messagesStatus
             let body = Data("Proszę o zgody.".utf8).base64EncodedString()
             data = Data(#"{"data":[{"messageId":"m9","senderFirstName":"Anna","senderLastName":"Nowak","topic":"Wycieczka","content":"\#(body)","sendDate":"2026-12-08 12:00:00","readDate":null,"isAnyFileAttached":true}]}"#.utf8)
         case ("wiadomosci.librus.pl", "/api/inbox/unreadMessagesCount"):
@@ -228,6 +230,7 @@ final class LibrusClientFlowTests: XCTestCase {
         FakeLibrus.performLoginHits = 0
         FakeLibrus.grantBody = ""
         FakeLibrus.messagesStatus = 200
+        FakeLibrus.messagesRequireSessionRenewal = false
         FakeLibrus.messagesInitStatus = 200
         FakeLibrus.noticesStatus = 200
         FakeLibrus.timetableData = Data(#"""
@@ -464,6 +467,22 @@ extension LibrusClientFlowTests {
         XCTAssertEqual(FakeLibrus.log.filter { $0.url.path == "/wiadomosci3" }.count, 2)
         XCTAssertEqual(data.events.count, 2)
     }
+    func testInboxReopensAfterRenewingSynergiaSession() async throws {
+        FakeLibrus.messagesRequireSessionRenewal = true
+        let librus = client()
+        _ = try await librus.fetchLessons(weekStarts: [monday])
+        let data = await librus.fetchSchoolData()
+        XCTAssertTrue(data.messagesAvailable)
+        XCTAssertEqual(data.messages.map(\.id), ["m9"])
+        XCTAssertNil(data.inboxIssue)
+        let requests = FakeLibrus.log.map { $0.url.path }
+        let first = try XCTUnwrap(requests.firstIndex(of: "/api/inbox/messages"))
+        let renewal = try XCTUnwrap(requests.firstIndex(of: "/refreshToken"))
+        let second = try XCTUnwrap(requests.lastIndex(of: "/api/inbox/messages"))
+        XCTAssertLessThan(first, renewal)
+        XCTAssertLessThan(renewal, second)
+    }
+
     func testUnavailableSectionsKeepTheirDataButSuccessfulEmptySectionClearsIt() async throws {
         let librus = client()
         _ = try await librus.fetchLessons(weekStarts: [monday])

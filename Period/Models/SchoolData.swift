@@ -72,7 +72,7 @@ struct LibrusMessage: Codable, Hashable, Identifiable, Sendable {
     let isRead: Bool
     let hasAttachment: Bool
 
-    static let inboxURL = URL(string: "https://wiadomosci.librus.pl/module/inbox")!
+    static let inboxURL = URL(string: "https://wiadomosci.librus.pl/nowy/inbox")!
 }
 
 enum InboxIssue: Error, Codable, Equatable, Sendable {

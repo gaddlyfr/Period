@@ -1,4 +1,5 @@
 import Foundation
+import OSLog
 
 struct LibrusCredentials: Equatable, Sendable {
     let login: String
@@ -115,6 +116,7 @@ actor LibrusClient: TimetableProviding {
     static let messagesInit = URL(string: "https://synergia.librus.pl/wiadomosci3")!
     static let messagesAPI = URL(string: "https://wiadomosci.librus.pl/api/")!
     private var messagesInitialized = false
+    private static let inboxLog = Logger(subsystem: "com.local.period", category: "Inbox")
 
     func fetchSchoolData() async -> SchoolData {
         var result = SchoolData()
@@ -163,26 +165,43 @@ actor LibrusClient: TimetableProviding {
             URLQueryItem(name: "page", value: "1"), URLQueryItem(name: "limit", value: "20"),
         ])
         for attempt in 0..<2 {
-            if !messagesInitialized {
-                let allowedHosts: Set<String> = ["synergia.librus.pl", "api.librus.pl", "wiadomosci.librus.pl"]
-                let (body, response, _) = try await followRedirects(request(Self.messagesInit), allowedHosts: allowedHosts)
-                guard response.statusCode == 200 else { throw InboxIssue(status: response.statusCode) }
-                if String(decoding: body, as: UTF8.self).localizedCaseInsensitiveContains("Brak dostępu") {
-                    throw InboxIssue.unavailable
+            do {
+                try await openInboxSession()
+                var inbox = request(listURL, referer: LibrusMessage.inboxURL)
+                inbox.setValue("application/json", forHTTPHeaderField: "Accept")
+                let (data, response) = try await send(inbox, followRedirects: false)
+                Self.inboxLog.notice("Inbox list HTTP \(response.statusCode, privacy: .public)")
+                switch response.statusCode {
+                case 200: return try SchoolDataParser.parseMessages(data)
+                case 300..<400: throw InboxIssue.session
+                default: throw InboxIssue(status: response.statusCode)
                 }
-                messagesInitialized = true
-            }
-            var inbox = request(listURL, referer: LibrusMessage.inboxURL)
-            inbox.setValue("application/json", forHTTPHeaderField: "Accept")
-            let (data, response) = try await send(inbox, followRedirects: false)
-            switch response.statusCode {
-            case 200: return try SchoolDataParser.parseMessages(data)
-            case 401 where attempt == 0: messagesInitialized = false
-            case 300..<400: throw InboxIssue.session
-            default: throw InboxIssue(status: response.statusCode)
+            } catch InboxIssue.session where attempt == 0 {
+                messagesInitialized = false
+                Self.inboxLog.notice("Renewing Synergia session before retrying inbox")
+                do {
+                    try await renewSession()
+                } catch LibrusError.network {
+                    throw InboxIssue.connection
+                } catch {
+                    throw InboxIssue.session
+                }
             }
         }
         throw InboxIssue.session
+    }
+
+    private func openInboxSession() async throws {
+        guard !messagesInitialized else { return }
+        let allowedHosts: Set<String> = ["synergia.librus.pl", "api.librus.pl", "wiadomosci.librus.pl"]
+        let (body, response, url) = try await followRedirects(request(Self.messagesInit), allowedHosts: allowedHosts)
+        let destination = url.host == "wiadomosci.librus.pl" ? "inbox" : "synergia"
+        Self.inboxLog.notice("Inbox startup HTTP \(response.statusCode, privacy: .public), destination \(destination, privacy: .public)")
+        guard response.statusCode == 200 else { throw InboxIssue(status: response.statusCode) }
+        if String(decoding: body, as: UTF8.self).localizedCaseInsensitiveContains("Brak dostępu") {
+            throw InboxIssue.unavailable
+        }
+        messagesInitialized = true
     }
 
     /// Słowniki przedmiotów, nauczycieli, sal i grup — odświeżane raz dziennie.
@@ -397,7 +416,7 @@ actor LibrusClient: TimetableProviding {
         var current = first
         for _ in 0..<15 {
             let (data, response) = try await sendStoringCookies(current)
-            trace(response)
+            if allowedHosts == nil { trace(response) }
             guard (300..<400).contains(response.statusCode),
                   let location = response.value(forHTTPHeaderField: "Location"),
                   let base = current.url,
@@ -406,6 +425,7 @@ actor LibrusClient: TimetableProviding {
             }
             if let allowedHosts,
                next.scheme != "https" || next.host.map(allowedHosts.contains) != true {
+                Self.inboxLog.notice("Inbox startup redirected outside accepted destinations")
                 throw InboxIssue.session
             }
             current = request(next, referer: base)

@@ -335,7 +335,7 @@ final class AppModel {
     }
 
     func openInbox() {
-        NSWorkspace.shared.open(LibrusMessage.inboxURL)
+        NSWorkspace.shared.open(LibrusClient.messagesInit)
     }
 
     private func scheduleReminders() async {
