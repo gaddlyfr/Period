@@ -106,30 +106,52 @@ enum UpdateInstaller {
         return app
     }
 
-    /// Stara wersja trafia do Kosza (można ją przywrócić), nowa na jej miejsce.
+    /// Kopia z obrazu dysku lub App Translocation nie może się podmienić w miejscu.
+    static func installTarget(for bundle: URL) -> URL {
+        let readOnly = (try? bundle.resourceValues(forKeys: [.volumeIsReadOnlyKey]).volumeIsReadOnly) ?? false
+        guard readOnly || bundle.path.contains("/AppTranslocation/") else { return bundle }
+        return applicationsTarget(named: bundle.lastPathComponent)
+    }
+
+    /// Preferujemy /Applications, z ~/Applications jako miejscem zapasowym.
+    static func applicationsTarget(named name: String, fileManager: FileManager = .default) -> URL {
+        let system = URL(fileURLWithPath: "/Applications", isDirectory: true)
+        if fileManager.isWritableFile(atPath: system.path) { return system.appending(path: name) }
+        return fileManager.homeDirectoryForCurrentUser.appending(path: "Applications").appending(path: name)
+    }
+
+    /// Przygotowuje nową wersję na woluminie docelowym, zanim odłoży starą.
     static func replace(target: URL, with app: URL, moveOldToTrash: Bool = true) throws -> URL {
         let fm = FileManager.default
-        var trashed: NSURL?
+        let parent = target.deletingLastPathComponent()
+        let work = parent.appending(path: ".update-\(UUID().uuidString)")
+        let staged = work.appending(path: "new").appending(path: target.lastPathComponent)
+        let backup = work.appending(path: target.lastPathComponent)
         do {
+            try fm.createDirectory(at: staged.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try fm.moveItem(at: app, to: staged)
             if fm.fileExists(atPath: target.path) {
-                if moveOldToTrash {
-                    try fm.trashItem(at: target, resultingItemURL: &trashed)
-                } else {
-                    let aside = target.deletingLastPathComponent().appending(path: target.lastPathComponent + ".old")
-                    try? fm.removeItem(at: aside)
-                    try fm.moveItem(at: target, to: aside)
-                    trashed = aside as NSURL
+                try fm.moveItem(at: target, to: backup)
+            }
+            do {
+                try fm.moveItem(at: staged, to: target)
+            } catch {
+                if fm.fileExists(atPath: backup.path) {
+                    try fm.moveItem(at: backup, to: target)
                 }
+                throw error
             }
-            try fm.moveItem(at: app, to: target)
-            return target
         } catch {
-            // Coś poszło nie tak — przywracamy starą wersję.
-            if let trashed = trashed as URL?, !fm.fileExists(atPath: target.path) {
-                try? fm.moveItem(at: trashed, to: target)
-            }
+            // Jeśli przywrócenie się nie powiodło, zostawiamy kopię zapasową obok aplikacji.
+            if !fm.fileExists(atPath: backup.path) { try? fm.removeItem(at: work) }
             throw InstallError.cannotReplace(error.localizedDescription)
         }
+        if moveOldToTrash, fm.fileExists(atPath: backup.path) {
+            try? fm.trashItem(at: backup, resultingItemURL: nil)
+        }
+        // Na woluminie bez Kosza usuwamy kopię dopiero po udanej podmianie.
+        try? fm.removeItem(at: work)
+        return target
     }
 
     /// Uruchamia nową wersję po zamknięciu bieżącej.

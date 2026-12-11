@@ -30,6 +30,30 @@ final class UpdateInstallerTests: XCTestCase {
         return zip
     }
 
+    func testReplacingWithoutTrashCleansUpStaging() throws {
+        let target = work.appending(path: "Test.app")
+        let source = work.appending(path: "New.app")
+        try Data("old".utf8).write(to: target)
+        try Data("new".utf8).write(to: source)
+        _ = try UpdateInstaller.replace(target: target, with: source, moveOldToTrash: false)
+        XCTAssertEqual(try Data(contentsOf: target), Data("new".utf8))
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: work.path), ["Test.app"])
+    }
+
+    func testFailedStagingPreservesInstalledApp() throws {
+        let target = work.appending(path: "Test.app")
+        try Data("old".utf8).write(to: target)
+        XCTAssertThrowsError(try UpdateInstaller.replace(target: target, with: work.appending(path: "Missing.app"),
+                                                          moveOldToTrash: false))
+        XCTAssertEqual(try Data(contentsOf: target), Data("old".utf8))
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: work.path), ["Test.app"])
+    }
+
+    func testInstallKeepsWritableBundleLocation() {
+        let bundle = work.appending(path: "Test.app")
+        XCTAssertEqual(UpdateInstaller.installTarget(for: bundle), bundle)
+    }
+
     func testInstallReplacesOldVersion() async throws {
         let old = try makeZip(bundleID: "com.local.test", version: "1.0.0")
         let target = work.appending(path: "Applications/Test.app")
