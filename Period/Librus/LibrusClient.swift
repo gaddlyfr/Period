@@ -193,8 +193,7 @@ actor LibrusClient: TimetableProviding {
 
     private func openInboxSession() async throws {
         guard !messagesInitialized else { return }
-        let allowedHosts: Set<String> = ["synergia.librus.pl", "api.librus.pl", "wiadomosci.librus.pl"]
-        let (body, response, url) = try await followRedirects(request(Self.messagesInit), allowedHosts: allowedHosts)
+        let (body, response, url) = try await followRedirects(request(Self.messagesInit), inboxFlow: true)
         let destination = url.host == "wiadomosci.librus.pl" ? "inbox" : "synergia"
         Self.inboxLog.notice("Inbox startup HTTP \(response.statusCode, privacy: .public), destination \(destination, privacy: .public)")
         guard response.statusCode == 200 else { throw InboxIssue(status: response.statusCode) }
@@ -412,25 +411,35 @@ actor LibrusClient: TimetableProviding {
 
     /// Idzie za przekierowaniami ręcznie (maks. 15), zapisując ciasteczka z każdej odpowiedzi — także z 302 między domenami.
     /// Zwraca treść i odpowiedź ostatniego kroku oraz jego URL.
-    private func followRedirects(_ first: URLRequest, allowedHosts: Set<String>? = nil) async throws -> (Data, HTTPURLResponse, URL) {
+    private func followRedirects(_ first: URLRequest, inboxFlow: Bool = false) async throws -> (Data, HTTPURLResponse, URL) {
         var current = first
         for _ in 0..<15 {
             let (data, response) = try await sendStoringCookies(current)
-            if allowedHosts == nil { trace(response) }
+            if !inboxFlow { trace(response) }
             guard (300..<400).contains(response.statusCode),
                   let location = response.value(forHTTPHeaderField: "Location"),
                   let base = current.url,
                   let next = URL(string: location, relativeTo: base)?.absoluteURL else {
                 return (data, response, current.url ?? Self.synergia)
             }
-            if let allowedHosts,
-               next.scheme != "https" || next.host.map(allowedHosts.contains) != true {
-                Self.inboxLog.notice("Inbox startup redirected outside accepted destinations")
-                throw InboxIssue.session
+            if inboxFlow {
+                guard Self.permitsInboxRedirect(next) else {
+                    Self.inboxLog.notice("Inbox startup rejected a redirect outside Librus HTTPS")
+                    throw InboxIssue.session
+                }
+                // Odrębne hosty nie potrzebują parametrów poprzedniego kroku autoryzacji.
+                current = request(next, referer: next.host == base.host ? base : nil)
+            } else {
+                current = request(next, referer: base)
             }
-            current = request(next, referer: base)
         }
         throw LibrusError.loginFailed(String(localized: "za dużo przekierowań"))
+    }
+
+    static func permitsInboxRedirect(_ url: URL) -> Bool {
+        guard url.scheme?.lowercased() == "https", url.user == nil, url.password == nil,
+              url.port == nil || url.port == 443, let host = url.host?.lowercased() else { return false }
+        return host == "librus.pl" || host.hasSuffix(".librus.pl")
     }
 
     /// Wysyła żądanie bez automatycznych przekierowań i jawnie zapisuje ciasteczka z odpowiedzi.

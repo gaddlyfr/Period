@@ -13,6 +13,7 @@ final class FakeLibrus: URLProtocol {
     static var timetableData = Data()
     static var messagesStatus = 200
     static var messagesRequireSessionRenewal = false
+    static var messagesUsePortalRedirect = false
     static var messagesInitStatus = 200
     static var noticesStatus = 200
 
@@ -192,7 +193,15 @@ final class FakeLibrus: URLProtocol {
             default: status = 404
             }
         case ("synergia.librus.pl", "/wiadomosci3"):
-            status = Self.messagesInitStatus
+            if Self.messagesUsePortalRedirect {
+                redirect("https://portal.librus.pl/portal-poczty")
+            } else {
+                status = Self.messagesInitStatus
+                data = Data("<html>wiadomości</html>".utf8)
+            }
+        case ("portal.librus.pl", "/portal-poczty"):
+            redirect("https://wiadomosci.librus.pl/nowy/inbox")
+        case ("wiadomosci.librus.pl", "/nowy/inbox"):
             data = Data("<html>wiadomości</html>".utf8)
         case ("wiadomosci.librus.pl", "/api/inbox/messages"):
             status = Self.messagesRequireSessionRenewal && !Self.log.contains { $0.url.path == "/refreshToken" }
@@ -231,6 +240,7 @@ final class LibrusClientFlowTests: XCTestCase {
         FakeLibrus.grantBody = ""
         FakeLibrus.messagesStatus = 200
         FakeLibrus.messagesRequireSessionRenewal = false
+        FakeLibrus.messagesUsePortalRedirect = false
         FakeLibrus.messagesInitStatus = 200
         FakeLibrus.noticesStatus = 200
         FakeLibrus.timetableData = Data(#"""
@@ -481,6 +491,29 @@ extension LibrusClientFlowTests {
         let second = try XCTUnwrap(requests.lastIndex(of: "/api/inbox/messages"))
         XCTAssertLessThan(first, renewal)
         XCTAssertLessThan(renewal, second)
+    }
+
+    func testInboxFollowsRedirectThroughLibrusPortal() async throws {
+        FakeLibrus.messagesUsePortalRedirect = true
+        let librus = client()
+        _ = try await librus.fetchLessons(weekStarts: [monday])
+        let data = await librus.fetchSchoolData()
+        XCTAssertTrue(data.messagesAvailable)
+        let paths = FakeLibrus.log.map { $0.url.path }
+        let portal = try XCTUnwrap(paths.firstIndex(of: "/portal-poczty"))
+        let inbox = try XCTUnwrap(paths.firstIndex(of: "/nowy/inbox"))
+        let list = try XCTUnwrap(paths.firstIndex(of: "/api/inbox/messages"))
+        XCTAssertLessThan(portal, inbox)
+        XCTAssertLessThan(inbox, list)
+    }
+
+    func testInboxRedirectIsLimitedToLibrusHTTPS() throws {
+        for address in ["https://portal.librus.pl/a", "https://librus.pl/a"] {
+            XCTAssertTrue(LibrusClient.permitsInboxRedirect(try XCTUnwrap(URL(string: address))))
+        }
+        for address in ["https://librus.pl.example.org/a", "http://portal.librus.pl/a", "https://portal.librus.pl:8080/a"] {
+            XCTAssertFalse(LibrusClient.permitsInboxRedirect(try XCTUnwrap(URL(string: address))))
+        }
     }
 
     func testUnavailableSectionsKeepTheirDataButSuccessfulEmptySectionClearsIt() async throws {
