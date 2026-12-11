@@ -36,8 +36,8 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         ENABLE_APP_SANDBOX: NO
-        MARKETING_VERSION: "1.4.3"
-        CURRENT_PROJECT_VERSION: "9"
+        MARKETING_VERSION: "1.4.4"
+        CURRENT_PROJECT_VERSION: "10"
   PeriodTests:
     type: bundle.unit-test
     platform: macOS
