@@ -22,13 +22,17 @@ struct AgendaView: View {
         let days = Array(Set(upcoming.map(\.dayKey))).sorted()
         if upcoming.isEmpty {
             VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-                Text(model.schoolData.eventsAvailable ? "Brak wpisów w terminarzu." : "Terminarz jest niedostępny dla tego konta.")
+                Text(model.schoolData.eventsAvailable ? "Brak wpisów w terminarzu." : "Nie udało się pobrać terminarza.")
                     .foregroundStyle(Theme.Colors.textSecondary)
             }
             .card()
         } else {
             ScrollView {
                 VStack(alignment: .leading, spacing: Theme.Spacing.m) {
+                    if !model.schoolData.eventsAvailable {
+                        Text("Nie udało się odświeżyć terminarza. Pokazuję zapisane wpisy.")
+                            .font(.caption).foregroundStyle(Theme.Colors.textSecondary)
+                    }
                     ForEach(days, id: \.self) { day in
                         VStack(alignment: .leading, spacing: 6) {
                             HStack {
@@ -93,6 +97,10 @@ struct InboxView: View {
                         .font(.caption)
                         .foregroundStyle(Theme.Colors.accentLight)
                 }
+                if !data.messagesAvailable && !data.messages.isEmpty {
+                    Text("Nie udało się odświeżyć poczty. Pokazuję zapisane wiadomości.")
+                        .font(.caption).foregroundStyle(Theme.Colors.textSecondary)
+                }
                 if !data.messagesAvailable && data.messages.isEmpty {
                     Text("Nie udało się pobrać wiadomości. Otwórz skrzynkę w przeglądarce.")
                         .font(.callout)
@@ -114,8 +122,12 @@ struct InboxView: View {
                     .overlay(RoundedRectangle(cornerRadius: Theme.cardRadius).strokeBorder(Theme.Colors.border))
                 }
 
-                if !data.notices.isEmpty {
+                if !data.notices.isEmpty || data.noticesAvailable == false {
                     Text("Ogłoszenia").font(.caption.weight(.semibold)).textCase(.uppercase).foregroundStyle(Theme.Colors.accentLight)
+                    if data.noticesAvailable == false {
+                        Text(data.notices.isEmpty ? "Nie udało się pobrać ogłoszeń." : "Nie udało się odświeżyć ogłoszeń. Pokazuję zapisane wpisy.")
+                            .font(.caption).foregroundStyle(Theme.Colors.textSecondary)
+                    }
                     ForEach(data.notices.prefix(5)) { notice in
                         VStack(alignment: .leading, spacing: 4) {
                             HStack {

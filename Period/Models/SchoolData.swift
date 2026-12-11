@@ -83,7 +83,19 @@ struct SchoolData: Codable, Equatable, Sendable {
     var unreadMessages: Int?
     var eventsAvailable = true
     var messagesAvailable = true
+    var noticesAvailable: Bool?
     var fetchedAt: Date?
+
+    func retainingUnavailableSections(from previous: SchoolData) -> SchoolData {
+        var merged = self
+        if !eventsAvailable { merged.events = previous.events }
+        if noticesAvailable == false { merged.notices = previous.notices }
+        if !messagesAvailable {
+            merged.messages = previous.messages
+            merged.unreadMessages = previous.unreadMessages
+        }
+        return merged
+    }
 
     func events(on dayKey: String) -> [SchoolEvent] { events.filter { $0.dayKey == dayKey } }
 

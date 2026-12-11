@@ -56,6 +56,7 @@ final class AppModel {
     @ObservationIgnored private let schoolCache: SchoolDataCache
     @ObservationIgnored private let notesStore: NotesStore
     @ObservationIgnored private var librus: LibrusClient?
+    @ObservationIgnored private var refreshGeneration = 0
     @ObservationIgnored private var clockTimer: Timer?
     @ObservationIgnored private var refreshTimer: Timer?
     @ObservationIgnored private var wakeObserver: NSObjectProtocol?
@@ -78,7 +79,6 @@ final class AppModel {
         let storedHour = defaults.object(forKey: "eveningReminderHour") as? Int ?? 19
         eveningReminderHour = storedHour >= 0 ? storedHour : nil
         notifySchoolNews = defaults.object(forKey: "notifySchoolNews") as? Bool ?? true
-        schoolData = schoolCache.load() ?? SchoolData()
         notes = NotesStore.pruned(notesStore.load(), today: SchoolCalendar.dayKey(Date()))
         notifyChanges = defaults.object(forKey: "notifyChanges") as? Bool ?? true
         reminderMinutes = defaults.object(forKey: "reminderMinutes") as? Int ?? 0
@@ -95,6 +95,7 @@ final class AppModel {
         // Hasło czytamy dopiero przy logowaniu — tu wystarczy wiedzieć, że jest zapisane.
         if let login = keychain.storedLogin() {
             mode = .librus(login: login)
+            schoolData = schoolCache.load() ?? SchoolData()
             librus = makeClient()
         } else if defaults.bool(forKey: "demoMode") {
             mode = .demo
@@ -164,6 +165,9 @@ final class AppModel {
             savedLogin = credentials.login
             defaults.set(credentials.login, forKey: "lastLogin")
             defaults.set(false, forKey: "demoMode")
+            invalidateRefresh()
+            schoolData = SchoolData()
+            schoolCache.clear()
             librus = makeClient()
             mode = .librus(login: credentials.login)
             lessons = []
@@ -196,6 +200,7 @@ final class AppModel {
     }
 
     func enableDemo() {
+        invalidateRefresh()
         defaults.set(true, forKey: "demoMode")
         mode = .demo
         lessons = []
@@ -205,6 +210,7 @@ final class AppModel {
     }
 
     func logout() {
+        invalidateRefresh()
         let client = librus
         Task { await client?.logout() }
         keychain.delete()
@@ -226,16 +232,23 @@ final class AppModel {
 
     // MARK: Odświeżanie
 
+    private func invalidateRefresh() {
+        refreshGeneration += 1
+        isRefreshing = false
+    }
+
     func refresh() async {
         guard !isRefreshing, mode != .needsLogin else { return }
+        let generation = refreshGeneration
         isRefreshing = true
-        defer { isRefreshing = false }
+        defer { if generation == refreshGeneration { isRefreshing = false } }
 
         let monday = SchoolCalendar.weekStart(for: Date())
         let nextMonday = SchoolCalendar.calendar.date(byAdding: .day, value: 7, to: monday) ?? monday
         let provider: TimetableProviding = mode == .demo ? DemoTimetable() : (librus ?? makeClient())
         do {
             let fetched = try await provider.fetchLessons(weekStarts: [monday, nextMonday])
+            guard generation == refreshGeneration else { return }
             let changes = ChangeDetector.newChanges(previous: lessons, current: fetched, now: Date())
             lessons = fetched
             lastUpdated = Date()
@@ -245,14 +258,17 @@ final class AppModel {
                 notifier.announce(changes: changes)
             }
             await scheduleReminders()
+            guard generation == refreshGeneration else { return }
             if !availableDays.contains(selectedDayKey) { selectedDayKey = defaultDayKey() }
-            await refreshSchoolData(provider: provider)
+            await refreshSchoolData(provider: provider, generation: generation)
         } catch {
+            guard generation == refreshGeneration else { return }
             // Zostawiamy ostatni plan z pamięci podręcznej i pokazujemy błąd.
             errorMessage = error.localizedDescription
             if let client = librus, case LibrusError.loginFailed = error {
                 await recordDiagnostics(from: client, error: error)
             }
+            guard generation == refreshGeneration else { return }
             // Pęk kluczy nie wydał hasła (np. po aktualizacji aplikacji kliknięto „Odmów”) — prosimy o nie ponownie.
             if case LibrusError.missingCredentials = error, mode != .demo {
                 mode = .needsLogin
@@ -262,14 +278,13 @@ final class AppModel {
     }
 
     /// Terminarz, ogłoszenia i wiadomości — po planie; błąd tej części nie psuje planu.
-    private func refreshSchoolData(provider: TimetableProviding) async {
-        var fetched = await provider.fetchSchoolData()
-        // Gdy część chwilowo niedostępna — zostawiamy poprzednie dane zamiast pustej listy.
-        if !fetched.eventsAvailable && !schoolData.events.isEmpty { fetched.events = schoolData.events }
-        if !fetched.messagesAvailable && !schoolData.messages.isEmpty { fetched.messages = schoolData.messages }
+    private func refreshSchoolData(provider: TimetableProviding, generation: Int) async {
+        let response = await provider.fetchSchoolData()
+        guard generation == refreshGeneration else { return }
+        let fetched = response.retainingUnavailableSections(from: schoolData)
         let news = SchoolData.newItems(previous: schoolData, current: fetched)
         schoolData = fetched
-        schoolCache.save(fetched)
+        if mode != .demo { schoolCache.save(fetched) }
         if notifySchoolNews, mode != .demo, !Self.isRunningTests {
             notifier.announce(events: news.events, notices: news.notices, messages: news.messages)
         }

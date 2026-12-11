@@ -129,8 +129,11 @@ actor LibrusClient: TimetableProviding {
         }
 
         // Ogłoszenia szkoły.
-        if let data = try? await gatewayGET("SchoolNotices"), let notices = try? SchoolDataParser.parseNotices(data) {
-            result.notices = notices
+        do {
+            result.notices = try SchoolDataParser.parseNotices(try await gatewayGET("SchoolNotices"))
+            result.noticesAvailable = true
+        } catch {
+            result.noticesAvailable = false
         }
 
         // Wiadomości: osobny serwis na tych samych ciasteczkach sesji; najpierw wejście przez Synergię.

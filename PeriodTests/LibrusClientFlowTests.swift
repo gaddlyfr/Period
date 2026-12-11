@@ -12,6 +12,7 @@ final class FakeLibrus: URLProtocol {
     static var refreshWorks = true
     static var timetableData = Data()
     static var messagesStatus = 200
+    static var noticesStatus = 200
 
     /// Jak kończy się logowanie po formularzu.
     enum ChainMode {
@@ -172,6 +173,7 @@ final class FakeLibrus: URLProtocol {
             case "HomeWorks/", "HomeWorks":
                 data = Data(#"{"HomeWorks":[{"Id":77,"Content":"Funkcje","Date":"2026-12-09","Category":{"Id":"1"},"LessonNo":"3","Subject":{"Id":"10"},"AddDate":"2026-12-01 10:00:00"},{"Id":78,"Content":"","Date":"2026-12-10","Category":{"Id":"2"}}]}"#.utf8)
             case "SchoolNotices":
+                status = Self.noticesStatus
                 data = Data(#"{"SchoolNotices":[{"Id":"n1","Subject":"Apel","Content":"<p>Apel o&nbsp;9:00</p>","CreationDate":"2026-12-08 08:00:00","WasRead":false}]}"#.utf8)
             case _ where !(Self.storage?.cookies(for: URL(string: "https://synergia.librus.pl")!)?.contains { $0.name == "oauth_token" } ?? false) && !Self.gatewaySessionValid:
                 status = 401
@@ -224,6 +226,7 @@ final class LibrusClientFlowTests: XCTestCase {
         FakeLibrus.performLoginHits = 0
         FakeLibrus.grantBody = ""
         FakeLibrus.messagesStatus = 200
+        FakeLibrus.noticesStatus = 200
         FakeLibrus.timetableData = Data(#"""
         {"Timetable":{"2026-12-07":[[],[{"LessonNo":"1","HourFrom":"08:00","HourTo":"08:45","Subject":{"Id":"10"},"Teacher":{"Id":"100"},"Classroom":{"Id":"5"},"IsCanceled":false,"IsSubstitutionClass":false}]]}}
         """#.utf8)
@@ -456,4 +459,24 @@ extension LibrusClientFlowTests {
         XCTAssertFalse(data.messagesAvailable)
         XCTAssertEqual(data.events.count, 2)
     }
+    func testUnavailableSectionsKeepTheirDataButSuccessfulEmptySectionClearsIt() async throws {
+        let librus = client()
+        _ = try await librus.fetchLessons(weekStarts: [monday])
+        let first = await librus.fetchSchoolData()
+        FakeLibrus.noticesStatus = 500
+        FakeLibrus.messagesStatus = 500
+        let response = await librus.fetchSchoolData()
+        let cached = response.retainingUnavailableSections(from: first)
+        XCTAssertTrue(cached.eventsAvailable)
+        XCTAssertEqual(cached.noticesAvailable, false)
+        XCTAssertFalse(cached.messagesAvailable)
+        XCTAssertEqual(cached.notices, first.notices)
+        XCTAssertEqual(cached.messages, first.messages)
+        XCTAssertEqual(cached.unreadMessages, first.unreadMessages)
+        let cleared = SchoolData(noticesAvailable: true).retainingUnavailableSections(from: cached)
+        XCTAssertTrue(cleared.notices.isEmpty)
+        XCTAssertTrue(cleared.messages.isEmpty)
+        XCTAssertNil(cleared.unreadMessages)
+    }
+
 }

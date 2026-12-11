@@ -693,6 +693,56 @@
         }
       }
     },
+    "Nie udało się odświeżyć ogłoszeń. Pokazuję zapisane wpisy.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not refresh school notices. Showing saved entries."
+          }
+        }
+      }
+    },
+    "Nie udało się odświeżyć poczty. Pokazuję zapisane wiadomości.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not refresh the inbox. Showing saved messages."
+          }
+        }
+      }
+    },
+    "Nie udało się odświeżyć terminarza. Pokazuję zapisane wpisy.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not refresh the agenda. Showing saved entries."
+          }
+        }
+      }
+    },
+    "Nie udało się pobrać ogłoszeń.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not load school notices."
+          }
+        }
+      }
+    },
+    "Nie udało się pobrać terminarza.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not load the agenda."
+          }
+        }
+      }
+    },
     "Nie udało się pobrać wiadomości. Otwórz skrzynkę w przeglądarce.": {
       "localizations": {
         "en": {
