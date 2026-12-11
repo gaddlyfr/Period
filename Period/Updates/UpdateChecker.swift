@@ -211,7 +211,7 @@ final class UpdateChecker {
 
     /// Pobiera, sprawdza i instaluje nową wersję, a potem uruchamia aplikację ponownie.
     func installUpdate() async {
-        guard let release = latest, let zip = release.downloadURL, installState.isIdleOrFailed else { return }
+        guard !MoveToApplications.isOffering, let release = latest, let zip = release.downloadURL, installState.isIdleOrFailed else { return }
         installState = .downloading
         do {
             let target = UpdateInstaller.installTarget(for: Bundle.main.bundleURL)

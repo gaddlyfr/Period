@@ -54,6 +54,17 @@ final class UpdateInstallerTests: XCTestCase {
         XCTAssertEqual(UpdateInstaller.installTarget(for: bundle), bundle)
     }
 
+    func testOffersMoveForDownloadsAndReadOnlyVolumes() {
+        let downloads = work.appending(path: "Downloads")
+        let installed = work.appending(path: "Applications/Test.app")
+        let diskImage = work.appending(path: "Volumes/Test/Test.app")
+        let translocated = work.appending(path: "AppTranslocation/id/d/Test.app")
+        XCTAssertTrue(MoveToApplications.needsMove(downloads.appending(path: "Test.app"), downloads: downloads, readOnly: false))
+        XCTAssertTrue(MoveToApplications.needsMove(diskImage, downloads: downloads, readOnly: true))
+        XCTAssertTrue(MoveToApplications.needsMove(translocated, downloads: downloads, readOnly: false))
+        XCTAssertFalse(MoveToApplications.needsMove(installed, downloads: downloads, readOnly: false))
+    }
+
     func testInstallReplacesOldVersion() async throws {
         let old = try makeZip(bundleID: "com.local.test", version: "1.0.0")
         let target = work.appending(path: "Applications/Test.app")
