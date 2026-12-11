@@ -509,10 +509,13 @@ extension LibrusClientFlowTests {
 
     func testInboxRedirectIsLimitedToLibrusHTTPS() throws {
         for address in ["https://portal.librus.pl/a", "https://librus.pl/a"] {
-            XCTAssertTrue(LibrusClient.permitsInboxRedirect(try XCTUnwrap(URL(string: address))))
+            let url = try XCTUnwrap(URL(string: address))
+            XCTAssertEqual(LibrusClient.secureInboxRedirect(url), url)
         }
-        for address in ["https://librus.pl.example.org/a", "http://portal.librus.pl/a", "https://portal.librus.pl:8080/a"] {
-            XCTAssertFalse(LibrusClient.permitsInboxRedirect(try XCTUnwrap(URL(string: address))))
+        let http = try XCTUnwrap(URL(string: "http://portal.librus.pl:80/a?x=1"))
+        XCTAssertEqual(LibrusClient.secureInboxRedirect(http)?.absoluteString, "https://portal.librus.pl/a?x=1")
+        for address in ["https://librus.pl.example.org/a", "https://portal.librus.pl:8080/a", "ftp://portal.librus.pl/a"] {
+            XCTAssertNil(LibrusClient.secureInboxRedirect(try XCTUnwrap(URL(string: address))))
         }
     }
 

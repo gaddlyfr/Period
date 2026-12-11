@@ -423,12 +423,16 @@ actor LibrusClient: TimetableProviding {
                 return (data, response, current.url ?? Self.synergia)
             }
             if inboxFlow {
-                guard Self.permitsInboxRedirect(next) else {
-                    Self.inboxLog.notice("Inbox startup rejected a redirect outside Librus HTTPS")
+                guard let secureURL = Self.secureInboxRedirect(next) else {
+                    let scheme = next.scheme?.lowercased()
+                    let transport = scheme == "http" || scheme == "https" ? scheme ?? "other" : "other"
+                    let domain = next.host?.split(separator: ".").suffix(2).joined(separator: ".") ?? ""
+                    let destination = ["librus.pl", "librus.com.pl"].contains(domain) ? domain : "external"
+                    Self.inboxLog.notice("Inbox redirect stopped: transport \(transport, privacy: .public), destination \(destination, privacy: .public)")
                     throw InboxIssue.session
                 }
                 // Odrębne hosty nie potrzebują parametrów poprzedniego kroku autoryzacji.
-                current = request(next, referer: next.host == base.host ? base : nil)
+                current = request(secureURL, referer: secureURL.host == base.host ? base : nil)
             } else {
                 current = request(next, referer: base)
             }
@@ -436,10 +440,21 @@ actor LibrusClient: TimetableProviding {
         throw LibrusError.loginFailed(String(localized: "za dużo przekierowań"))
     }
 
-    static func permitsInboxRedirect(_ url: URL) -> Bool {
-        guard url.scheme?.lowercased() == "https", url.user == nil, url.password == nil,
-              url.port == nil || url.port == 443, let host = url.host?.lowercased() else { return false }
-        return host == "librus.pl" || host.hasSuffix(".librus.pl")
+    static func secureInboxRedirect(_ url: URL) -> URL? {
+        guard var parts = URLComponents(url: url, resolvingAgainstBaseURL: false),
+              parts.user == nil, parts.password == nil, let host = parts.host?.lowercased(),
+              host == "librus.pl" || host.hasSuffix(".librus.pl") else { return nil }
+
+        switch parts.scheme?.lowercased() {
+        case "https" where parts.port == nil || parts.port == 443:
+            return url
+        case "http" where parts.port == nil || parts.port == 80:
+            parts.scheme = "https"
+            parts.port = nil
+            return parts.url
+        default:
+            return nil
+        }
     }
 
     /// Wysyła żądanie bez automatycznych przekierowań i jawnie zapisuje ciasteczka z odpowiedzi.
