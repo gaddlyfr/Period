@@ -75,6 +75,32 @@ struct LibrusMessage: Codable, Hashable, Identifiable, Sendable {
     static let inboxURL = URL(string: "https://wiadomosci.librus.pl/module/inbox")!
 }
 
+enum InboxIssue: Error, Codable, Equatable, Sendable {
+    case unavailable
+    case session
+    case connection
+    case response
+    case http(Int)
+
+    var message: String {
+        switch self {
+        case .unavailable: String(localized: "Librus odmówił dostępu do modułu wiadomości.")
+        case .session: String(localized: "Librus nie potwierdził sesji poczty. Sprawdź skrzynkę w przeglądarce.")
+        case .connection: String(localized: "Nie udało się połączyć z pocztą Librusa.")
+        case .response: String(localized: "Poczta Librusa zwróciła nieoczekiwany format danych.")
+        case let .http(code): String(localized: "Poczta Librusa odpowiedziała kodem HTTP \(code).")
+        }
+    }
+
+    init(status: Int) {
+        switch status {
+        case 401: self = .session
+        case 403: self = .unavailable
+        default: self = .http(status)
+        }
+    }
+}
+
 /// Terminarz, ogłoszenia i wiadomości — każda część może być niedostępna niezależnie.
 struct SchoolData: Codable, Equatable, Sendable {
     var events: [SchoolEvent] = []
@@ -83,6 +109,7 @@ struct SchoolData: Codable, Equatable, Sendable {
     var unreadMessages: Int?
     var eventsAvailable = true
     var messagesAvailable = true
+    var inboxIssue: InboxIssue?
     var noticesAvailable: Bool?
     var fetchedAt: Date?
 

@@ -98,11 +98,12 @@ struct InboxView: View {
                         .foregroundStyle(Theme.Colors.accentLight)
                 }
                 if !data.messagesAvailable && !data.messages.isEmpty {
+                    if let issue = data.inboxIssue { Text(issue.message).font(.caption) }
                     Text("Nie udało się odświeżyć poczty. Pokazuję zapisane wiadomości.")
                         .font(.caption).foregroundStyle(Theme.Colors.textSecondary)
                 }
                 if !data.messagesAvailable && data.messages.isEmpty {
-                    Text("Nie udało się pobrać wiadomości. Otwórz skrzynkę w przeglądarce.")
+                    Text(data.inboxIssue?.message ?? String(localized: "Nie udało się pobrać wiadomości. Otwórz skrzynkę w przeglądarce."))
                         .font(.callout)
                         .foregroundStyle(Theme.Colors.textSecondary)
                         .card()

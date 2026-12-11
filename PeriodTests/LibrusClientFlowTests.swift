@@ -12,6 +12,7 @@ final class FakeLibrus: URLProtocol {
     static var refreshWorks = true
     static var timetableData = Data()
     static var messagesStatus = 200
+    static var messagesInitStatus = 200
     static var noticesStatus = 200
 
     /// Jak kończy się logowanie po formularzu.
@@ -190,6 +191,7 @@ final class FakeLibrus: URLProtocol {
             default: status = 404
             }
         case ("synergia.librus.pl", "/wiadomosci3"):
+            status = Self.messagesInitStatus
             data = Data("<html>wiadomości</html>".utf8)
         case ("wiadomosci.librus.pl", "/api/inbox/messages"):
             status = Self.messagesStatus
@@ -226,6 +228,7 @@ final class LibrusClientFlowTests: XCTestCase {
         FakeLibrus.performLoginHits = 0
         FakeLibrus.grantBody = ""
         FakeLibrus.messagesStatus = 200
+        FakeLibrus.messagesInitStatus = 200
         FakeLibrus.noticesStatus = 200
         FakeLibrus.timetableData = Data(#"""
         {"Timetable":{"2026-12-07":[[],[{"LessonNo":"1","HourFrom":"08:00","HourTo":"08:45","Subject":{"Id":"10"},"Teacher":{"Id":"100"},"Classroom":{"Id":"5"},"IsCanceled":false,"IsSubstitutionClass":false}]]}}
@@ -457,6 +460,8 @@ extension LibrusClientFlowTests {
         _ = try await librus.fetchLessons(weekStarts: [monday])
         let data = await librus.fetchSchoolData()
         XCTAssertFalse(data.messagesAvailable)
+        XCTAssertEqual(data.inboxIssue, .session)
+        XCTAssertEqual(FakeLibrus.log.filter { $0.url.path == "/wiadomosci3" }.count, 2)
         XCTAssertEqual(data.events.count, 2)
     }
     func testUnavailableSectionsKeepTheirDataButSuccessfulEmptySectionClearsIt() async throws {
@@ -477,6 +482,17 @@ extension LibrusClientFlowTests {
         XCTAssertTrue(cleared.notices.isEmpty)
         XCTAssertTrue(cleared.messages.isEmpty)
         XCTAssertNil(cleared.unreadMessages)
+    }
+
+    func testInboxDenialStopsBeforeTryingToReadMessages() async throws {
+        FakeLibrus.messagesInitStatus = 403
+        let librus = client()
+        _ = try await librus.fetchLessons(weekStarts: [monday])
+        let data = await librus.fetchSchoolData()
+        XCTAssertFalse(data.messagesAvailable)
+        XCTAssertEqual(data.inboxIssue, .unavailable)
+        XCTAssertTrue(data.eventsAvailable)
+        XCTAssertFalse(FakeLibrus.log.contains { $0.url.path == "/api/inbox/messages" })
     }
 
 }

@@ -593,6 +593,26 @@
         }
       }
     },
+    "Librus nie potwierdził sesji poczty. Sprawdź skrzynkę w przeglądarce.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Librus did not confirm the inbox session. Check the inbox in your browser."
+          }
+        }
+      }
+    },
+    "Librus odmówił dostępu do modułu wiadomości.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Librus denied access to the messaging module."
+          }
+        }
+      }
+    },
     "Librus odpowiedział nieoczekiwanie (HTTP %lld).": {
       "localizations": {
         "en": {
@@ -759,6 +779,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Couldn't replace the app: %@"
+          }
+        }
+      }
+    },
+    "Nie udało się połączyć z pocztą Librusa.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not connect to the Librus inbox."
           }
         }
       }
@@ -1111,6 +1141,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mail"
+          }
+        }
+      }
+    },
+    "Poczta Librusa odpowiedziała kodem HTTP %lld.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Librus inbox returned HTTP status %lld."
+          }
+        }
+      }
+    },
+    "Poczta Librusa zwróciła nieoczekiwany format danych.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Librus inbox returned an unexpected data format."
           }
         }
       }

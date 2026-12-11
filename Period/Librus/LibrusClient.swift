@@ -138,16 +138,7 @@ actor LibrusClient: TimetableProviding {
 
         // Wiadomości: osobny serwis na tych samych ciasteczkach sesji; najpierw wejście przez Synergię.
         do {
-            if !messagesInitialized {
-                _ = try await followRedirects(request(Self.messagesInit))
-                messagesInitialized = true
-            }
-            let listURL = Self.messagesAPI.appending(path: "inbox/messages").appending(queryItems: [
-                URLQueryItem(name: "page", value: "1"), URLQueryItem(name: "limit", value: "20"),
-            ])
-            let (data, response) = try await send(request(listURL, referer: Self.messagesInit))
-            guard response.statusCode == 200 else { throw LibrusError.unexpectedStatus(response.statusCode) }
-            result.messages = try SchoolDataParser.parseMessages(data)
+            result.messages = try await fetchInbox()
             if let (countData, countResponse) = try? await send(request(Self.messagesAPI.appending(path: "inbox/unreadMessagesCount"))),
                countResponse.statusCode == 200 {
                 result.unreadMessages = SchoolDataParser.parseUnreadCount(countData)
@@ -155,9 +146,43 @@ actor LibrusClient: TimetableProviding {
         } catch {
             messagesInitialized = false
             result.messagesAvailable = false
+            if let issue = error as? InboxIssue {
+                result.inboxIssue = issue
+            } else if case LibrusError.network = error {
+                result.inboxIssue = .connection
+            } else {
+                result.inboxIssue = .response
+            }
         }
         result.fetchedAt = Date()
         return result
+    }
+
+    private func fetchInbox() async throws -> [LibrusMessage] {
+        let listURL = Self.messagesAPI.appending(path: "inbox/messages").appending(queryItems: [
+            URLQueryItem(name: "page", value: "1"), URLQueryItem(name: "limit", value: "20"),
+        ])
+        for attempt in 0..<2 {
+            if !messagesInitialized {
+                let allowedHosts: Set<String> = ["synergia.librus.pl", "api.librus.pl", "wiadomosci.librus.pl"]
+                let (body, response, _) = try await followRedirects(request(Self.messagesInit), allowedHosts: allowedHosts)
+                guard response.statusCode == 200 else { throw InboxIssue(status: response.statusCode) }
+                if String(decoding: body, as: UTF8.self).localizedCaseInsensitiveContains("Brak dostępu") {
+                    throw InboxIssue.unavailable
+                }
+                messagesInitialized = true
+            }
+            var inbox = request(listURL, referer: LibrusMessage.inboxURL)
+            inbox.setValue("application/json", forHTTPHeaderField: "Accept")
+            let (data, response) = try await send(inbox, followRedirects: false)
+            switch response.statusCode {
+            case 200: return try SchoolDataParser.parseMessages(data)
+            case 401 where attempt == 0: messagesInitialized = false
+            case 300..<400: throw InboxIssue.session
+            default: throw InboxIssue(status: response.statusCode)
+            }
+        }
+        throw InboxIssue.session
     }
 
     /// Słowniki przedmiotów, nauczycieli, sal i grup — odświeżane raz dziennie.
@@ -368,7 +393,7 @@ actor LibrusClient: TimetableProviding {
 
     /// Idzie za przekierowaniami ręcznie (maks. 15), zapisując ciasteczka z każdej odpowiedzi — także z 302 między domenami.
     /// Zwraca treść i odpowiedź ostatniego kroku oraz jego URL.
-    private func followRedirects(_ first: URLRequest) async throws -> (Data, HTTPURLResponse, URL) {
+    private func followRedirects(_ first: URLRequest, allowedHosts: Set<String>? = nil) async throws -> (Data, HTTPURLResponse, URL) {
         var current = first
         for _ in 0..<15 {
             let (data, response) = try await sendStoringCookies(current)
@@ -378,6 +403,10 @@ actor LibrusClient: TimetableProviding {
                   let base = current.url,
                   let next = URL(string: location, relativeTo: base)?.absoluteURL else {
                 return (data, response, current.url ?? Self.synergia)
+            }
+            if let allowedHosts,
+               next.scheme != "https" || next.host.map(allowedHosts.contains) != true {
+                throw InboxIssue.session
             }
             current = request(next, referer: base)
         }
