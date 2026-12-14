@@ -344,6 +344,7 @@
       }
     },
     "DEMO": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -983,7 +984,18 @@
         }
       }
     },
+    "Pasek menu": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menu bar"
+          }
+        }
+      }
+    },
     "Pasek menu i powiadomienia": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -994,6 +1006,7 @@
       }
     },
     "Period": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1231,6 +1244,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Notify me about new substitutions and canceled lessons"
+          }
+        }
+      }
+    },
+    "Powiadomienia": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notifications"
           }
         }
       }
@@ -1479,6 +1502,7 @@
       }
     },
     "Terminarz jest niedostępny dla tego konta.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
