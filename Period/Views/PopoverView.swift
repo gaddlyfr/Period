@@ -97,36 +97,26 @@ struct PopoverView: View {
         }
         .padding(Theme.Spacing.l)
         .frame(width: 430)
-        .background(Theme.Colors.background)
+        .background(AuroraBackground(radius: 320))
         .tint(Theme.Colors.accent)
         .onAppear { model.selectedDayKey = model.defaultDayKey() }
     }
 
     private var header: some View {
-        HStack(spacing: Theme.Spacing.s) {
-            Image(systemName: "bell.fill")
-                .font(.title2.weight(.semibold))
-                .foregroundStyle(Theme.accentGradient)
-            Text("Period")
-                .font(.title3.weight(.bold))
-                .foregroundStyle(Theme.Colors.textPrimary)
-            if model.mode == .demo {
-                Text("DEMO")
-                    .font(.caption2.weight(.bold))
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 2)
-                    .background(Capsule().fill(Theme.Colors.accent.opacity(0.25)))
-                    .foregroundStyle(Theme.Colors.accentLight)
+        AppHeader("Period", size: .compact) {
+            HStack(spacing: Theme.Spacing.s) {
+                if model.mode == .demo {
+                    StatusPill(verbatim: "DEMO", tone: .accent)
+                }
+                Text(model.now.formatted(.dateTime.weekday(.wide).day().month(.wide)))
+                    .font(.callout)
+                    .foregroundStyle(Theme.Colors.textSecondary)
             }
-            Spacer()
-            Text(model.now.formatted(.dateTime.weekday(.wide).day().month(.wide)))
-                .font(.callout)
-                .foregroundStyle(Theme.Colors.textSecondary)
         }
     }
 
     private var footer: some View {
-        HStack(spacing: Theme.Spacing.m) {
+        HStack(spacing: 4) {
             if model.mode != .needsLogin {
                 Button {
                     Task { await model.refresh() }
@@ -137,6 +127,7 @@ struct PopoverView: View {
                         Image(systemName: "arrow.clockwise")
                     }
                 }
+                .buttonStyle(.circleIcon)
                 .help(Text("Odśwież"))
                 .accessibilityLabel(Text("Odśwież"))
                 .keyboardShortcut("r")
@@ -153,6 +144,7 @@ struct PopoverView: View {
             } label: {
                 Image(systemName: "gearshape")
             }
+            .buttonStyle(.circleIcon)
             .help(Text("Ustawienia"))
             .accessibilityLabel(Text("Ustawienia"))
             .keyboardShortcut(",")
@@ -161,12 +153,11 @@ struct PopoverView: View {
             } label: {
                 Image(systemName: "power")
             }
+            .buttonStyle(.circleIcon)
             .help(Text("Zakończ"))
             .accessibilityLabel(Text("Zakończ"))
             .keyboardShortcut("q")
         }
-        .buttonStyle(.borderless)
-        .foregroundStyle(Theme.Colors.textSecondary)
     }
 }
 
@@ -220,7 +211,6 @@ struct NowCard: View {
     private func caption(_ text: LocalizedStringKey) -> some View {
         Text(text)
             .font(.caption.weight(.semibold))
-            .textCase(.uppercase)
             .foregroundStyle(Theme.Colors.accentLight)
     }
 
@@ -282,12 +272,13 @@ struct DayPicker: View {
                                 .frame(width: 5, height: 5)
                         }
                         .frame(width: 44, height: 52)
-                        .foregroundStyle(selected ? .white : (isToday ? Theme.Colors.accentLight : Theme.Colors.textSecondary))
+                        .foregroundStyle(selected ? Theme.Colors.textPrimary : (isToday ? Theme.Colors.accentLight : Theme.Colors.textSecondary))
                         .background(
-                            RoundedRectangle(cornerRadius: 10)
-                                .fill(selected ? AnyShapeStyle(Theme.accentGradient) : AnyShapeStyle(Theme.Colors.surface))
+                            RoundedRectangle(cornerRadius: 11, style: .continuous)
+                                .fill(selected ? Theme.Colors.accent.opacity(0.28) : Color.white.opacity(0.04))
                         )
-                        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Theme.Colors.border))
+                        .overlay(RoundedRectangle(cornerRadius: 11, style: .continuous)
+                            .strokeBorder(selected ? Theme.Colors.accentLight.opacity(0.45) : Kit.hairline, lineWidth: 1))
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(Text(date.formatted(.dateTime.weekday(.wide).day().month(.wide))))
@@ -314,14 +305,13 @@ struct LessonList: View {
                 ForEach(lessons) { lesson in
                     LessonRow(lesson: lesson, isCurrent: isCurrent(lesson), isPast: lesson.end <= model.now)
                     if lesson.id != lessons.last?.id {
-                        Divider().overlay(Theme.Colors.border)
+                        Hairline()
                     }
                 }
             }
         }
         .padding(.vertical, Theme.Spacing.xs)
-        .background(RoundedRectangle(cornerRadius: Theme.cardRadius).fill(Theme.Colors.surface))
-        .overlay(RoundedRectangle(cornerRadius: Theme.cardRadius).strokeBorder(Theme.Colors.border))
+        .panel(padding: 0)
     }
 
     private func isCurrent(_ lesson: Lesson) -> Bool {
@@ -493,7 +483,6 @@ struct CountdownCard: View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             Text("Odliczanie")
                 .font(.caption.weight(.semibold))
-                .textCase(.uppercase)
                 .foregroundStyle(Theme.Colors.accentLight)
             ForEach(model.schoolData.upcomingAssessments(from: model.now)) { event in
                 HStack(spacing: Theme.Spacing.s) {
@@ -539,6 +528,7 @@ struct TabBar: View {
     let tabs: [PopoverTab]
     @Binding var selection: PopoverTab
     var badge: Int?
+    @Namespace private var namespace
 
     var body: some View {
         HStack(spacing: 4) {
@@ -564,11 +554,16 @@ struct TabBar: View {
                         .font(.callout.weight(selected ? .semibold : .regular))
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 7)
-                        .foregroundStyle(selected ? .white : Theme.Colors.textSecondary)
-                        .background(
-                            RoundedRectangle(cornerRadius: 9)
-                                .fill(selected ? AnyShapeStyle(Theme.accentGradient) : AnyShapeStyle(Color.clear))
-                        )
+                        .foregroundStyle(selected ? Theme.Colors.textPrimary : Theme.Colors.textSecondary)
+                        .background {
+                            if selected {
+                                RoundedRectangle(cornerRadius: 9, style: .continuous)
+                                    .fill(Theme.Colors.accent.opacity(0.28))
+                                    .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous)
+                                        .strokeBorder(Theme.Colors.accentLight.opacity(0.40), lineWidth: 1))
+                                    .matchedGeometryEffect(id: "tab", in: namespace)
+                            }
+                        }
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -576,8 +571,8 @@ struct TabBar: View {
             }
         }
         .padding(3)
-        .background(RoundedRectangle(cornerRadius: 12).fill(Theme.Colors.surface))
-        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Theme.Colors.border))
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.white.opacity(0.05)))
+        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Kit.hairline, lineWidth: 1))
     }
 }
 
@@ -599,19 +594,17 @@ struct UpcomingToday: View {
             if !next.isEmpty {
                 Text("Dalej dzisiaj")
                     .font(.caption.weight(.semibold))
-                    .textCase(.uppercase)
                     .foregroundStyle(Theme.Colors.accentLight)
                 VStack(spacing: 0) {
                     ForEach(next.prefix(Self.limit)) { lesson in
                         LessonRow(lesson: lesson, isCurrent: false, isPast: false)
                         if lesson.id != next.prefix(Self.limit).last?.id {
-                            Divider().overlay(Theme.Colors.border)
+                            Hairline()
                         }
                     }
                 }
                 .padding(.vertical, Theme.Spacing.xs)
-                .background(RoundedRectangle(cornerRadius: Theme.cardRadius).fill(Theme.Colors.surface))
-                .overlay(RoundedRectangle(cornerRadius: Theme.cardRadius).strokeBorder(Theme.Colors.border))
+                .panel(padding: 0)
             }
             Button(action: showPlan) {
                 Label(next.count > Self.limit ? "Cały plan (+\(next.count - Self.limit))" : "Cały plan", systemImage: "calendar")

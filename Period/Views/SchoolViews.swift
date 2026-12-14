@@ -38,7 +38,6 @@ struct AgendaView: View {
                             HStack {
                                 Text(SchoolCalendar.date(fromDayKey: day)?.formatted(.dateTime.weekday(.wide).day().month(.wide)) ?? day)
                                     .font(.caption.weight(.semibold))
-                                    .textCase(.uppercase)
                                     .foregroundStyle(Theme.Colors.accentLight)
                                 Spacer()
                                 Text(Self.relativeDay(day, now: model.now))
@@ -87,7 +86,7 @@ struct InboxView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Theme.Spacing.m) {
                 HStack {
-                    Text("Wiadomości").font(.caption.weight(.semibold)).textCase(.uppercase).foregroundStyle(Theme.Colors.accentLight)
+                    Text("Wiadomości").font(.caption.weight(.semibold)).foregroundStyle(Theme.Colors.accentLight)
                     if let unread = data.unreadMessages, unread > 0 {
                         Text("\(unread) nieprzeczytane").font(.caption).foregroundStyle(Theme.Colors.error)
                     }
@@ -114,17 +113,16 @@ struct InboxView: View {
                         ForEach(data.messages.prefix(10)) { message in
                             MessageRow(message: message)
                             if message.id != data.messages.prefix(10).last?.id {
-                                Divider().overlay(Theme.Colors.border)
+                                Hairline()
                             }
                         }
                     }
                     .padding(.vertical, Theme.Spacing.xs)
-                    .background(RoundedRectangle(cornerRadius: Theme.cardRadius).fill(Theme.Colors.surface))
-                    .overlay(RoundedRectangle(cornerRadius: Theme.cardRadius).strokeBorder(Theme.Colors.border))
+                    .panel(padding: 0)
                 }
 
                 if !data.notices.isEmpty || data.noticesAvailable == false {
-                    Text("Ogłoszenia").font(.caption.weight(.semibold)).textCase(.uppercase).foregroundStyle(Theme.Colors.accentLight)
+                    Text("Ogłoszenia").font(.caption.weight(.semibold)).foregroundStyle(Theme.Colors.accentLight)
                     if data.noticesAvailable == false {
                         Text(data.notices.isEmpty ? "Nie udało się pobrać ogłoszeń." : "Nie udało się odświeżyć ogłoszeń. Pokazuję zapisane wpisy.")
                             .font(.caption).foregroundStyle(Theme.Colors.textSecondary)

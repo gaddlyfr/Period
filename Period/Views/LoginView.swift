@@ -7,9 +7,7 @@ struct LoginView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.m) {
-            Text("Zaloguj się do Librusa")
-                .font(.title3.weight(.bold))
-                .foregroundStyle(Theme.Colors.textPrimary)
+            PanelHeader("Zaloguj się do Librusa", symbol: "person.crop.circle")
             Text("Użyj loginu i hasła do Librus Synergia (konta ucznia lub rodzica).")
                 .font(.callout)
                 .foregroundStyle(Theme.Colors.textSecondary)
@@ -22,11 +20,10 @@ struct LoginView: View {
                 .textFieldStyle(.roundedBorder)
                 .textContentType(.password)
                 .onSubmit(submit)
-            Toggle("Zapamiętaj hasło i loguj automatycznie", isOn: Binding(
+            ToggleRow("Zapamiętaj hasło i loguj automatycznie", isOn: Binding(
                 get: { model.rememberPassword },
                 set: { model.setRememberPassword($0) }
             ))
-            .toggleStyle(.checkbox)
             .font(.callout)
             .help(Text("Hasło trafi do Pęku kluczy macOS. Po wyłączeniu trzeba je podać po każdym uruchomieniu Period."))
 
@@ -55,13 +52,12 @@ struct LoginView: View {
                         Text("Zaloguj")
                     }
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.glow)
                 .disabled(model.isLoggingIn || login.isEmpty || password.isEmpty)
                 .keyboardShortcut(.defaultAction)
                 Spacer()
                 Button("Wypróbuj na przykładowym planie") { model.enableDemo() }
-                    .buttonStyle(.borderless)
-                    .font(.callout)
+                    .buttonStyle(.subtle)
             }
 
             Label("Hasło trafia wyłącznie do Librusa i do Pęku kluczy na tym Macu. Period korzysta z nieoficjalnego API Librusa — jeśli Librus coś zmieni, logowanie może chwilowo przestać działać.", systemImage: "lock.shield")
