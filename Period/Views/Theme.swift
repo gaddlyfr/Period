@@ -46,14 +46,10 @@ extension Color {
     }
 }
 
-/// Karta z zaokrągleniem 16 pt i obramowaniem 1 px.
+/// Karta = panel „ze szkła” z DesignKit (wspólny wygląd aplikacji).
 struct CardModifier: ViewModifier {
     func body(content: Content) -> some View {
-        content
-            .padding(Theme.Spacing.l)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous).fill(Theme.Colors.surface))
-            .overlay(RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous).strokeBorder(Theme.Colors.border))
+        content.panel(padding: Theme.Spacing.l)
     }
 }
 
