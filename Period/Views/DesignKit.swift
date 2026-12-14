@@ -78,7 +78,7 @@ struct AppHeader<Trailing: View>: View {
     var size: Size = .large
     @ViewBuilder var trailing: Trailing
 
-    init(_ title: String, subtitle: LocalizedStringKey? = nil, size: Size = .large, @ViewBuilder trailing: () -> Trailing = { EmptyView() }) {
+    init(_ title: String, subtitle: LocalizedStringKey? = nil, size: Size = .large, @ViewBuilder trailing: () -> Trailing) {
         self.title = title
         self.subtitle = subtitle
         self.size = size
@@ -112,6 +112,12 @@ struct AppHeader<Trailing: View>: View {
     }
 }
 
+extension AppHeader where Trailing == EmptyView {
+    init(_ title: String, subtitle: LocalizedStringKey? = nil, size: Size = .large) {
+        self.init(title, subtitle: subtitle, size: size) { EmptyView() }
+    }
+}
+
 /// Nagłówek panelu: kafelek z ikoną, tytuł, opcjonalny podpis i elementy po prawej.
 struct PanelHeader<Trailing: View>: View {
     let title: LocalizedStringKey
@@ -119,7 +125,7 @@ struct PanelHeader<Trailing: View>: View {
     var subtitle: LocalizedStringKey?
     @ViewBuilder var trailing: Trailing
 
-    init(_ title: LocalizedStringKey, symbol: String, subtitle: LocalizedStringKey? = nil, @ViewBuilder trailing: () -> Trailing = { EmptyView() }) {
+    init(_ title: LocalizedStringKey, symbol: String, subtitle: LocalizedStringKey? = nil, @ViewBuilder trailing: () -> Trailing) {
         self.title = title
         self.symbol = symbol
         self.subtitle = subtitle
@@ -141,6 +147,12 @@ struct PanelHeader<Trailing: View>: View {
             Spacer(minLength: 8)
             trailing
         }
+    }
+}
+
+extension PanelHeader where Trailing == EmptyView {
+    init(_ title: LocalizedStringKey, symbol: String, subtitle: LocalizedStringKey? = nil) {
+        self.init(title, symbol: symbol, subtitle: subtitle) { EmptyView() }
     }
 }
 
@@ -379,6 +391,7 @@ struct PillPicker<Value: Hashable>: View {
     let options: [(value: Value, title: Text)]
     var fullWidth = true
     @Namespace private var namespace
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(selection: Binding<Value>, options: [(value: Value, title: Text)], fullWidth: Bool = true) {
         _selection = selection
@@ -391,7 +404,7 @@ struct PillPicker<Value: Hashable>: View {
             ForEach(Array(options.enumerated()), id: \.offset) { _, option in
                 let selected = option.value == selection
                 Button {
-                    withAnimation(Theme.spring) { selection = option.value }
+                    withAnimation(reduceMotion ? nil : Theme.spring) { selection = option.value }
                 } label: {
                     option.title
                         .font(.caption.weight(selected ? .semibold : .medium))
